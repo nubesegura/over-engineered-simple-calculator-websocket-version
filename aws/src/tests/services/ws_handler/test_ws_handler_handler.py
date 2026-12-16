@@ -14,6 +14,7 @@ from aws_lambda_powertools.utilities.idempotency.exceptions import (
     IdempotencyAlreadyInProgressError,
 )
 from moto import mock_aws
+from n12_rows import ROWS, Row
 
 from calc_core.application.ports.event_publisher import PublishResult
 
@@ -106,11 +107,13 @@ def make_event(
     route: str,
     body: str | None = None,
     sub: str | None = SUB,
+    headers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     authorizer: dict[str, Any] = {"principalId": sub, "integrationLatency": 12}
     if sub is not None:
         authorizer.update({"sub": sub, "subPrefix": sub[:8]})
     event: dict[str, Any] = {
+        "headers": headers or {},
         "requestContext": {
             "routeKey": route,
             "eventType": {"$connect": "CONNECT", "$disconnect": "DISCONNECT"}.get(route, "MESSAGE"),
@@ -512,4 +515,117 @@ def test_handler_source_never_reads_the_query_string() -> None:
 
     assert "queryStringParameters" not in source
     assert "multiValueQueryStringParameters" not in source
-    assert "log_event" not in source
+    assert "log_event=True" not in source
+
+
+ECHO = {"Sec-WebSocket-Protocol": "oecalc.v1"}
+CANARY = "canary.token-value.9f3a"
+
+
+@pytest.mark.parametrize("row", ROWS, ids=[row.case for row in ROWS])
+def test_n14_echo_follows_the_shared_parser_on_every_n12_row(handler: ModuleType, row: Row) -> None:
+    response = invoke(handler, make_event("$connect", headers={"Sec-WebSocket-Protocol": row.value}))
+
+    assert response == ({"statusCode": 200, "headers": ECHO} if row.marker_offered else {"statusCode": 200})
+
+
+def test_echo_is_exactly_the_marker_and_never_the_token(handler: ModuleType) -> None:
+    headers = {"sec-websocket-protocol": f"oecalc.v1, token.{CANARY}"}
+
+    response = invoke(handler, make_event("$connect", headers=headers))
+
+    assert response == {"statusCode": 200, "headers": ECHO}
+    assert CANARY not in json.dumps(response)
+
+
+def test_no_subprotocol_offered_gets_no_header(handler: ModuleType) -> None:
+    assert invoke(handler, make_event("$connect")) == {"statusCode": 200}
+
+
+def test_echo_is_returned_even_when_publishing_fails(handler: ModuleType, publisher: FakePublisher) -> None:
+    publisher.fail = True
+
+    response = invoke(handler, make_event("$connect", headers=ECHO))
+
+    assert response["headers"] == ECHO
+
+
+def test_disconnect_and_message_routes_never_echo(handler: ModuleType) -> None:
+    offered = {"Sec-WebSocket-Protocol": "oecalc.v1"}
+
+    assert invoke(handler, make_event("$disconnect", headers=offered)) == {"statusCode": 200}
+    assert "headers" not in invoke(handler, make_event("calculate", body=message(), headers=offered))
+
+
+def test_refused_connect_without_identity_has_no_echo(handler: ModuleType) -> None:
+    assert invoke(handler, make_event("$connect", sub=None, headers=ECHO)) == {"statusCode": 403}
+
+
+def test_the_handler_never_reads_the_header_by_name() -> None:
+    source = HANDLER_PATH.read_text(encoding="utf-8").lower()
+
+    assert "sec-websocket-protocol" not in source
+    assert "log_event=true" not in source
+
+
+@pytest.fixture(params=[None, "true"], ids=["default", "event_logging_requested"])
+def event_logging_switch(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Requested before the `handler` fixture so the module is imported with the variable set."""
+    if request.param is not None:
+        monkeypatch.setenv("POWERTOOLS_LOGGER_LOG_EVENT", request.param)
+
+
+@pytest.mark.usefixtures("event_logging_switch")
+def test_a_canary_token_reaches_no_log_output_or_response(
+    handler: ModuleType, log_stream: io.StringIO, capfd: pytest.CaptureFixture[str]
+) -> None:
+    handler.logger.setLevel("DEBUG")
+    headers = {"Sec-WebSocket-Protocol": f"oecalc.v1, token.{CANARY}"}
+    events = [
+        make_event("$connect", headers=headers),
+        make_event("$connect", sub=None, headers=headers),
+        make_event("$disconnect", sub=None, headers=headers),
+        make_event("calculate", body=message(), headers=headers),
+        make_event("nonsense", headers=headers),
+    ]
+
+    responses = [invoke(handler, event) for event in events]
+
+    captured = capfd.readouterr()
+    assert log_stream.getvalue()
+    assert CANARY not in json.dumps(responses)
+    for output in (log_stream.getvalue(), captured.out, captured.err):
+        assert CANARY not in output
+        assert "Sec-WebSocket-Protocol" not in output
+
+
+def test_xray_capture_of_responses_and_errors_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    from aws_lambda_powertools import Tracer
+
+    seen: dict[str, Any] = {}
+
+    def fake_capture(
+        self: Tracer, lambda_handler: Any = None, capture_response: Any = None, capture_error: Any = None
+    ) -> Any:
+        seen.update(capture_response=capture_response, capture_error=capture_error)
+        return lambda_handler if lambda_handler is not None else (lambda function: function)
+
+    monkeypatch.setattr(Tracer, "capture_lambda_handler", fake_capture)
+    for name, value in {
+        "AWS_ACCESS_KEY_ID": "testing",
+        "AWS_SECRET_ACCESS_KEY": "testing",
+        "AWS_DEFAULT_REGION": "us-east-2",
+        "TABLE_CALCULATIONS": "calculations-test",
+        "TABLE_IDEMPOTENCY": "idempotency-test",
+        "POWERTOOLS_TRACE_DISABLED": "true",
+    }.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("EVENTS_HTTP_DOMAIN", raising=False)
+    spec = importlib.util.spec_from_file_location("ws_handler_tracing", HANDLER_PATH)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    with mock_aws():
+        spec.loader.exec_module(module)
+
+    assert seen == {"capture_response": False, "capture_error": False}

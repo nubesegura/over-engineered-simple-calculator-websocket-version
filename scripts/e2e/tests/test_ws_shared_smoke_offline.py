@@ -9,7 +9,10 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
+import runpy
 import sys
+import types
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -429,3 +432,47 @@ def test_use_custom_url_connects_only_to_the_validated_host(
 
 def test_token_url_adds_the_root_path_when_there_is_none() -> None:
     assert smoke.token_url(CUSTOM_URL, "t") == f"{CUSTOM_URL}/?token=t"
+
+
+def test_the_real_connector_offers_the_marker_subprotocol_and_keeps_the_library_quiet(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    class FakeConnection:
+        def __enter__(self) -> FakeConnection:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    def connect(url: str, **kwargs: Any) -> FakeConnection:
+        calls.append({"url": url, **kwargs})
+        return FakeConnection()
+
+    modules = {name: types.ModuleType(name) for name in (
+        "websockets", "websockets.exceptions", "websockets.sync", "websockets.sync.client", "websockets.typing"
+    )}  # fmt: skip
+    modules["websockets.exceptions"].InvalidStatus = type("InvalidStatus", (Exception,), {})  # type: ignore[attr-defined]
+    modules["websockets.sync.client"].connect = connect  # type: ignore[attr-defined]
+    modules["websockets.typing"].Subprotocol = str  # type: ignore[attr-defined]
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+
+    with smoke.websockets_connector(f"{WS_URL}?token=canary.token-value"):
+        pass
+
+    assert calls[0]["subprotocols"] == ["oecalc.v1"]
+
+
+def test_the_module_sets_the_websockets_logger_to_warning_itself(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The library logs the handshake URL (the token) at DEBUG, so the level must be set explicitly by the module:
+    # an inherited WARNING from the root logger would hide a removed protection.
+    logger = logging.getLogger("websockets")
+    monkeypatch.setattr(logger, "level", logging.NOTSET)
+
+    runpy.run_path(smoke.__file__)
+
+    assert logger.level == logging.WARNING

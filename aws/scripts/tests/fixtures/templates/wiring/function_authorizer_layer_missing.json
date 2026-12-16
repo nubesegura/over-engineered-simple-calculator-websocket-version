@@ -1,19 +1,14 @@
 {
-  "description": "The authorizer with the core layer",
+  "description": "The authorizer imports calc_core but has no core layer",
   "patches": {
     "api": [
       {
-        "op": "set",
+        "op": "delete",
         "path": [
           "Resources",
           "WsAuthorizerFunction",
           "Properties",
           "Layers"
-        ],
-        "value": [
-          {
-            "Ref": "CoreLayer"
-          }
         ]
       }
     ]

@@ -1,9 +1,11 @@
 """API Gateway WebSocket REQUEST authorizer for `$connect`.
 
 Verifies the Cognito ID token and returns an IAM policy. The audience must be exactly one of the
-ids in ALLOWED_CLIENT_IDS (comma separated); a list audience is refused. The token comes from
-the `Authorization` header; only when that header is absent and ACCEPT_QUERY_TOKEN is `true`
-(browsers cannot set headers on a WebSocket) from the single `token` query string parameter.
+ids in ALLOWED_CLIENT_IDS (comma separated); a list audience is refused. The token comes from the
+first source present, with no fall-through once a source is present: the `Authorization` header
+(CLI), then the subprotocol entry `token.<id token>` offered with the marker `oecalc.v1` (browsers
+cannot set headers on a WebSocket), then, only when ACCEPT_QUERY_TOKEN is `true` (dev), the single
+`token` query string parameter. The subprotocol is read by the shared parser of `calc_core`.
 Fails closed: any error, missing token or missing configuration produces a Deny. The event, the
 token and the headers are never logged.
 """
@@ -19,13 +21,14 @@ import jwt
 from aws_lambda_powertools import Logger
 from aws_lambda_powertools.utilities.typing import LambdaContext
 
+from calc_core.transport.subprotocol import MAX_TOKEN_CHARS, SubprotocolVerdict, parse_offered_subprotocols
+
 ALGORITHMS = ["RS256"]
 LEEWAY_SECONDS = 10
 JWKS_TIMEOUT_SECONDS = 3
 JWKS_LIFESPAN_SECONDS = 3600
 SUB_PREFIX_LENGTH = 8
 BEARER_PREFIX = "bearer "
-MAX_TOKEN_CHARS = 8192
 QUERY_PARAMETER = "token"
 # An unknown `kid` makes PyJWKClient refetch the key set; this bounds the outbound calls.
 JWKS_REFETCH_COOLDOWN_SECONDS = 60
@@ -63,7 +66,8 @@ class Rejected(Exception):  # noqa: N818 - control flow signal carrying a reason
         self.error_type = error_type
 
 
-@logger.inject_lambda_context(clear_state=True)
+# log_event is off explicitly: an environment switch must never dump the event, which carries the token.
+@logger.inject_lambda_context(clear_state=True, log_event=False)
 def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, Any]:
     method_arn = str(event.get("methodArn", ""))
     try:
@@ -105,9 +109,14 @@ def _extract_token(event: Mapping[str, Any]) -> str:
     if isinstance(headers, Mapping):
         for name, value in headers.items():
             if str(name).lower() == "authorization":
-                return _clean(value)  # a present header decides: no fallback to the query
+                return _clean(value)  # a present header decides: no fallback
+    offered = parse_offered_subprotocols(headers)
+    if offered.present:  # a present subprotocol decides: no fallback to the query
+        if offered.verdict is not SubprotocolVerdict.OK or offered.token is None:
+            raise Rejected(offered.verdict.value)
+        return _clean(offered.token)
     if os.environ.get("ACCEPT_QUERY_TOKEN") != "true":
-        raise Rejected("missing_header")
+        raise Rejected("missing_token")
     return _clean(_query_token(event))
 
 

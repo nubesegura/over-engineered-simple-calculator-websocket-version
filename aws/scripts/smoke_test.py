@@ -1,11 +1,14 @@
 """Smoke test of the WebSocket API after a deploy (requirement 14.4).
 
-An unauthenticated upgrade request must be refused with 401 or 403: the API is reachable, the certificate and the
-stage work and the authorizer fails closed. Only a transport failure (connection, TLS handshake, timeout) is retried,
+An unauthenticated upgrade request (no token, no subprotocol) must be refused with 401 or 403: the API is
+reachable, the certificate and the stage work and the authorizer fails closed. In prod the authorizer has an
+identity source, so API Gateway itself answers 401 to a client that offers no `Sec-WebSocket-Protocol`; there only
+401 passes. Only a transport failure (connection, TLS handshake, timeout) is retried,
 because the first handshake right after a deploy can fail; any HTTP answer other than 401 or 403 fails at once.
 The URL is an identifier: it is masked before use and never printed.
 
-Usage: ``python aws/scripts/smoke_test.py [--url-variable WEBSOCKET_URL]`` (the URL is read from that variable).
+Usage: ``python aws/scripts/smoke_test.py [--url-variable WEBSOCKET_URL] [--prod]`` (the URL is read from that
+variable).
 """
 
 from __future__ import annotations
@@ -19,16 +22,19 @@ import ssl
 import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from iac_common import ScriptError
 from mask import Masker
 
 REFUSED_STATUSES = frozenset({401, 403})
+PROD_STATUSES = frozenset({401})
 DEFAULT_TRIES = 6
 DEFAULT_INTERVAL_SECONDS = 10.0
 REQUEST_TIMEOUT_SECONDS = 10
 SCHEME = "wss://"
+REQUEST_ID_HEADER = "x-amzn-RequestId"
 
 Probe = Callable[[str], int]
 Sleep = Callable[[float], None]
@@ -42,8 +48,20 @@ class SmokeTestError(ScriptError):
     """The smoke test failed; the message never carries the URL."""
 
 
+class UpgradeResponse(NamedTuple):
+    """The answer to an upgrade request: the HTTP status and the request id header when API Gateway sent one."""
+
+    status: int
+    request_id: str | None
+
+
 def upgrade_status(url: str) -> int:
     """Send an unauthenticated WebSocket upgrade request over HTTPS and return the HTTP status."""
+    return upgrade_response(url).status
+
+
+def upgrade_response(url: str) -> UpgradeResponse:
+    """Send an unauthenticated WebSocket upgrade request over HTTPS and return the status and the request id."""
     parts = urlsplit(url)
     if not url.startswith(SCHEME) or not parts.hostname:
         raise SmokeTestError("the WebSocket URL must start with wss://")
@@ -58,7 +76,8 @@ def upgrade_status(url: str) -> int:
     )
     try:
         connection.request("GET", parts.path or "/", headers=headers)
-        return connection.getresponse().status
+        response = connection.getresponse()
+        return UpgradeResponse(response.status, response.getheader(REQUEST_ID_HEADER))
     except (OSError, http.client.HTTPException) as exc:
         raise TransportError(type(exc).__name__) from None
     finally:
@@ -72,8 +91,12 @@ def run_smoke_test(
     sleep: Sleep = time.sleep,
     tries: int = DEFAULT_TRIES,
     interval: float = DEFAULT_INTERVAL_SECONDS,
+    accepted: frozenset[int] = REFUSED_STATUSES,
 ) -> int:
-    """Return the attempt that passed; raise SmokeTestError on a wrong answer or when every try fails to connect."""
+    """Return the attempt that passed (answer in `accepted`).
+
+    Raise SmokeTestError on a wrong answer or when every try fails to connect.
+    """
     if tries < 1:
         raise SmokeTestError("tries must be at least 1")
     last_error = "no attempt made"
@@ -85,9 +108,10 @@ def run_smoke_test(
             if attempt < tries:
                 sleep(interval)
             continue
-        if status in REFUSED_STATUSES:
+        if status in accepted:
             return attempt
-        raise SmokeTestError(f"the unauthenticated upgrade answered {status}, expected 401 or 403")
+        expected = " or ".join(str(code) for code in sorted(accepted))
+        raise SmokeTestError(f"the unauthenticated upgrade answered {status}, expected {expected}")
     raise SmokeTestError(f"no HTTP answer after {tries} tries ({last_error})")
 
 
@@ -103,6 +127,7 @@ def main(
     parser.add_argument("--url-variable", default="WEBSOCKET_URL", help="variable that holds the wss:// URL")
     parser.add_argument("--tries", type=int, default=DEFAULT_TRIES)
     parser.add_argument("--interval", type=float, default=DEFAULT_INTERVAL_SECONDS)
+    parser.add_argument("--prod", action="store_true", help="expect 401 only (the identity source of prod)")
     args = parser.parse_args(argv)
     environ = os.environ if environ is None else environ
     masker = Masker(environ=environ)
@@ -111,7 +136,14 @@ def main(
         if not url:
             raise SmokeTestError(f"{args.url_variable} is empty or not set")
         masker.mask(url)
-        attempt = run_smoke_test(url, probe=probe, sleep=sleep, tries=args.tries, interval=args.interval)
+        attempt = run_smoke_test(
+            url,
+            probe=probe,
+            sleep=sleep,
+            tries=args.tries,
+            interval=args.interval,
+            accepted=PROD_STATUSES if args.prod else REFUSED_STATUSES,
+        )
     except ScriptError as error:
         masker.annotate("error", str(error))
         return 1

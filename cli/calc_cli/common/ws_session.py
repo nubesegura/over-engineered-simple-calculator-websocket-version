@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from calc_core.domain import ids
 from calc_core.domain.expression import parse_expression
+from calc_core.transport.subprotocol import MARKER
 from rich.console import Console
 
 from calc_cli.common.config import CliError
@@ -54,7 +55,7 @@ class WsConnection(Protocol):
 
 class WsConnector(Protocol):
     def connect(self, url: str, id_token: str) -> WsConnection:
-        """Open a connection sending `Authorization: <id token>`.
+        """Open a connection sending `Authorization: <id token>` and offering `oecalc.v1`.
 
         Raises WsRejectedError or WsConnectError.
         """
@@ -99,11 +100,14 @@ class WebsocketsConnector:
             require_secure_url(url)
         from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketException
         from websockets.sync.client import connect
+        from websockets.typing import Subprotocol
 
         try:
             raw = connect(
                 url,
                 additional_headers={"Authorization": id_token},
+                # Without the marker the production API answers 401 before the authorizer runs.
+                subprotocols=[Subprotocol(MARKER)],
                 open_timeout=CONNECT_TIMEOUT_SECONDS,
                 close_timeout=CLOSE_TIMEOUT_SECONDS,
                 max_size=MAX_MESSAGE_BYTES,

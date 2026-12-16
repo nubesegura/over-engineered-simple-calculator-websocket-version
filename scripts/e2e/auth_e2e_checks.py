@@ -30,6 +30,8 @@ REFUSED_STATUSES = (401, 403)
 # AppSync error types for a caller that is authenticated but not allowed (a malformed request gives other types).
 UNAUTHORIZED_TYPES = ("UnauthorizedException", "Unauthorized")
 EVENTS_SUBPROTOCOL = "aws-appsync-event-ws"
+# Offered on every `$connect`: without it the prod API answers 401 before the authorizer runs.
+WS_SUBPROTOCOL = "oecalc.v1"
 OPS_CHANNEL = "/ops/operations"
 RECV_SECONDS = 3.0
 HANDSHAKE_READS = 10
@@ -140,7 +142,7 @@ def ws_exchange(ctx: Context, token: str, tx_id: str) -> dict[str, Any]:
     message = json.dumps(
         {"action": "calculate", "txId": tx_id, "a": "6", "b": "7", "op": "MULTIPLY"}
     )
-    with ctx.connector(ctx.outputs.ws_url, {"Authorization": token}, ()) as socket:
+    with ctx.connector(ctx.outputs.ws_url, {"Authorization": token}, (WS_SUBPROTOCOL,)) as socket:
         socket.send(message)
         reply = json.loads(socket.recv(RECV_SECONDS))
     return reply if isinstance(reply, dict) else {}
@@ -186,7 +188,7 @@ def graphql_refused(status: int, body: dict[str, Any]) -> bool:
 
 def ws_refused(ctx: Context, token: str) -> bool:
     try:
-        with ctx.connector(ctx.outputs.ws_url, {"Authorization": token}, ()):
+        with ctx.connector(ctx.outputs.ws_url, {"Authorization": token}, (WS_SUBPROTOCOL,)):
             return False
     except Refused as refusal:
         return refusal.status in REFUSED_STATUSES

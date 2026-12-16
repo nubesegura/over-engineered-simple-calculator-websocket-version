@@ -577,6 +577,7 @@ def test_outputs_must_match_the_configuration(harness: Harness, key: str, value:
 
 
 def test_the_custom_url_is_not_required_without_a_custom_domain(harness: Harness) -> None:
+    harness.probe = Probe(harness.events, 401)
     harness.run(env="prod", mode="deploy")
     assert "execute_change_set" in harness.events
 
@@ -591,6 +592,7 @@ def test_a_dev_deploy_ends_with_the_nested_policy_rehearsal(harness: Harness) ->
 
 def test_a_prod_deploy_hardens_the_stacks_and_reads_the_policies_back(harness: Harness) -> None:
     harness.cfn.outputs.pop("WebSocketCustomUrl")
+    harness.probe = Probe(harness.events, 401)
     harness.run(env="prod")
     assert harness.cfn.termination_protected is True
     assert harness.first("update_termination_protection") > harness.first("execute_change_set")
@@ -833,3 +835,9 @@ def test_the_change_set_name_is_safe_and_stable() -> None:
     assert cfn_deploy._change_set_name({"GITHUB_RUN_ID": "9", "GITHUB_RUN_ATTEMPT": "2"}) == "deploy-9-2"
     assert cfn_deploy._change_set_name({"GITHUB_RUN_ID": "a b/c"}) == "deploy-a-b-c-1"
     assert cfn_deploy._change_set_name({}).startswith("deploy-local-")
+
+
+def test_the_prod_smoke_test_accepts_only_401(harness: Harness) -> None:
+    harness.probe = Probe(harness.events, 403)
+    with pytest.raises(ScriptError, match="expected 401"):
+        harness.run(env="prod")

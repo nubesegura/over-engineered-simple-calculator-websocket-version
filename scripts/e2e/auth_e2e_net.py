@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -11,6 +12,9 @@ from typing import Any, Protocol
 
 TIMEOUT_SECONDS = 15.0
 MAX_BODY_BYTES = 1_000_000
+
+# The library logs the handshake headers, token included, at DEBUG; keep it quiet whatever the root level is.
+logging.getLogger("websockets").setLevel(logging.WARNING)
 
 
 class Refused(Exception):

@@ -162,7 +162,7 @@ Rules:
     RuleCondition: !Equals [!Ref EnvironmentType, prod]
     Assertions:
       - Assert: !Equals [!Ref AcceptQueryToken, "false"]
-        AssertDescription: Prod accepts the token in the header only; AcceptQueryToken must be false
+        AssertDescription: Prod accepts the token in the Sec-WebSocket-Protocol or Authorization header only, never in the query string; AcceptQueryToken must be false
 
   NonDevNoCustomDomain:
     RuleCondition: !Not [!Equals [!Ref EnvironmentType, dev]]

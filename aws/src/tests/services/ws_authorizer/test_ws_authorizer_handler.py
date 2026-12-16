@@ -16,6 +16,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from n12_rows import ROWS, Row
 
 REGION = "us-east-2"
 POOL_ID = "us-east-2_TestPool"
@@ -473,13 +474,13 @@ def test_missing_or_non_string_sub_denies(authorizer: ModuleType, keys: Keys, su
     assert effect(invoke(authorizer, make_token(keys.private, sub=sub))) == "Deny"
 
 
-def test_other_headers_without_authorization_deny_with_missing_header(
+def test_other_headers_without_authorization_deny_with_missing_token(
     authorizer: ModuleType, log_stream: io.StringIO
 ) -> None:
     event = {"methodArn": METHOD_ARN, "headers": {"Host": "example.com"}}
 
     assert effect(call(authorizer, event)) == "Deny"
-    assert last_log(log_stream)["reason"] == "missing_header"
+    assert last_log(log_stream)["reason"] == "missing_token"
 
 
 @pytest.mark.usefixtures("query_enabled")
@@ -613,3 +614,144 @@ def test_principal_id_never_carries_the_full_sub(authorizer: ModuleType, keys: K
 
     assert response["principalId"] == SUB[:8]
     assert response["context"]["sub"] == SUB
+
+
+def subprotocol_event(value: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
+    return {"type": "REQUEST", "methodArn": METHOD_ARN, "headers": {"Sec-WebSocket-Protocol": value, **(headers or {})}}
+
+
+@pytest.mark.parametrize("row", ROWS, ids=[row.case for row in ROWS])
+def test_n12_rows_through_the_authorizer(authorizer: ModuleType, log_stream: io.StringIO, row: Row) -> None:
+    response = call(authorizer, subprotocol_event(row.value))
+
+    assert effect(response) == "Deny"  # the shape rows carry a made-up token: only the verdict is under test
+    reason = last_log(log_stream)["reason"]
+    if row.verdict == "ok":
+        assert reason in {"invalid_token", "token_too_large"}
+    else:
+        assert reason == row.verdict
+
+
+def test_valid_token_in_the_subprotocol_allows(authorizer: ModuleType, keys: Keys) -> None:
+    response = call(authorizer, subprotocol_event(f"oecalc.v1, token.{make_token(keys.private)}"))
+
+    assert effect(response) == "Allow"
+    assert response["context"] == {"sub": SUB, "subPrefix": SUB[:8]}
+
+
+def test_subprotocol_header_name_is_case_insensitive(authorizer: ModuleType, keys: Keys) -> None:
+    event = {
+        "methodArn": METHOD_ARN,
+        "headers": {"sec-websocket-protocol": f"oecalc.v1, token.{make_token(keys.private)}"},
+    }
+
+    assert effect(call(authorizer, event)) == "Allow"
+
+
+@pytest.mark.parametrize(
+    "overrides", [{"aud": "another-client"}, {"token_use": "access"}, {"exp": int(time.time()) - 3600}]
+)
+def test_subprotocol_token_gets_the_same_verification(
+    authorizer: ModuleType, keys: Keys, overrides: dict[str, Any]
+) -> None:
+    token = make_token(keys.private, **overrides)
+
+    assert effect(call(authorizer, subprotocol_event(f"oecalc.v1, token.{token}"))) == "Deny"
+
+
+def test_header_decides_alone_over_a_valid_subprotocol(
+    authorizer: ModuleType, keys: Keys, log_stream: io.StringIO
+) -> None:
+    good = make_token(keys.private)
+    event = subprotocol_event(f"oecalc.v1, token.{good}", {"Authorization": "not-a-jwt"})
+
+    assert effect(call(authorizer, event)) == "Deny"
+    assert last_log(log_stream)["reason"] == "invalid_token"
+
+
+def test_valid_header_wins_over_a_malformed_subprotocol(authorizer: ModuleType, keys: Keys) -> None:
+    event = subprotocol_event("chat", {"Authorization": make_token(keys.private)})
+
+    assert effect(call(authorizer, event)) == "Allow"
+
+
+@pytest.mark.usefixtures("query_enabled")
+@pytest.mark.parametrize("value", ["chat", "oecalc.v1", "oecalc.v1, token.", "oecalc.v1, token.a, token.b"])
+def test_subprotocol_decides_alone_over_a_valid_query_token(
+    authorizer: ModuleType, keys: Keys, log_stream: io.StringIO, value: str
+) -> None:
+    event = query_event(make_token(keys.private), {"Sec-WebSocket-Protocol": value})
+
+    assert effect(call(authorizer, event)) == "Deny"
+    assert last_log(log_stream)["reason"] in {"bad_subprotocol", "missing_token"}
+
+
+@pytest.mark.usefixtures("query_enabled")
+def test_query_is_used_only_when_no_subprotocol_is_present(authorizer: ModuleType, keys: Keys) -> None:
+    assert effect(call(authorizer, query_event(make_token(keys.private)))) == "Allow"
+
+
+def test_query_is_ignored_for_the_subprotocol_path_in_prod(authorizer: ModuleType, keys: Keys) -> None:
+    event = query_event(make_token(keys.private), {"Sec-WebSocket-Protocol": "oecalc.v1"})
+
+    assert effect(call(authorizer, event)) == "Deny"
+
+
+@pytest.mark.parametrize("valid_shape_token", ["a.b.c", "x" * 50])
+def test_valid_shape_with_a_junk_token_has_the_header_reason(
+    authorizer: ModuleType, log_stream: io.StringIO, valid_shape_token: str
+) -> None:
+    call(authorizer, subprotocol_event(f"oecalc.v1, token.{valid_shape_token}"))
+    subprotocol_reason = last_log(log_stream)["reason"]
+    call(authorizer, {"methodArn": METHOD_ARN, "headers": {"Authorization": valid_shape_token}})
+
+    assert last_log(log_stream)["reason"] == subprotocol_reason == "invalid_token"
+
+
+def test_the_authorizer_never_reads_the_header_by_name() -> None:
+    source = HANDLER_PATH.read_text(encoding="utf-8").lower()
+
+    assert "sec-websocket-protocol" not in source
+    assert "log_event=true" not in source
+
+
+CANARY = "canary.token-value.9f3a"
+
+
+@pytest.fixture(params=[None, "true"], ids=["default", "event_logging_requested"])
+def debug_requested(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Debug level and the Powertools event-logging switch: what an operator could turn on in the console.
+
+    Requested before the `authorizer` fixture so the module is imported with these variables set.
+    """
+    monkeypatch.setenv("ACCEPT_QUERY_TOKEN", "true")
+    if request.param is not None:
+        monkeypatch.setenv("POWERTOOLS_LOGGER_LOG_EVENT", request.param)
+
+
+@pytest.mark.usefixtures("debug_requested")
+def test_a_canary_token_reaches_no_log_output_with_debug_requested(
+    authorizer: ModuleType,
+    keys: Keys,
+    log_stream: io.StringIO,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    authorizer.logger.setLevel("DEBUG")
+    tokens = [CANARY, make_token(keys.private, exp=int(time.time()) - 3600)]
+    for token in tokens:
+        events = [
+            subprotocol_event(f"oecalc.v1, token.{token}"),
+            subprotocol_event(f"oecalc.v1, token.{token}, chat"),
+            subprotocol_event(f"token.{token}"),
+            {"methodArn": METHOD_ARN, "headers": {"Authorization": token}},
+            query_event(token),
+        ]
+        for event in events:
+            call(authorizer, event)
+
+    captured = capfd.readouterr()
+    assert log_stream.getvalue()
+    for output in (log_stream.getvalue(), captured.out, captured.err):
+        for token in tokens:
+            assert token not in output
+        assert "Sec-WebSocket-Protocol" not in output

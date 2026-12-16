@@ -376,6 +376,8 @@ Resources:
       FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-authorizer-${EnvironmentType}"
       Description: Request authorizer of the WebSocket connect route
       CodeUri: ../../../src/services/ws_authorizer/
+      Layers:
+        - !Ref CoreLayer
       MemorySize: 128
       Timeout: 5
       Role: !GetAtt WsAuthorizerRole.Arn
@@ -949,10 +951,13 @@ Resources:
       Name: !Sub "apiga-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
       AuthorizerType: REQUEST
       AuthorizerUri: !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsAuthorizerFunction.Arn}/invocations"
-      # With the query token accepted (dev) the identity source is omitted: with two sources
-      # API Gateway calls the authorizer only when all are present. The function then reads
-      # the header first and the query parameter second.
-      IdentitySource: !If [IsQueryTokenAccepted, !Ref "AWS::NoValue", ["route.request.header.Authorization"]]
+      # Prod (AcceptQueryToken=false): the only identity source is the Sec-WebSocket-Protocol
+      # header, so API Gateway answers 401 before the authorizer runs when a client offers no
+      # subprotocol. Dev (AcceptQueryToken=true): the identity source is omitted, because with
+      # several sources API Gateway calls the authorizer only when all are present; the function
+      # then reads the subprotocol or Authorization header first and the query parameter second.
+      # No AuthorizerResultTtlInSeconds: the result is not cached (D16).
+      IdentitySource: !If [IsQueryTokenAccepted, !Ref "AWS::NoValue", ["route.request.header.Sec-WebSocket-Protocol"]]
 
   WsHandlerIntegration:
     Type: AWS::ApiGatewayV2::Integration
