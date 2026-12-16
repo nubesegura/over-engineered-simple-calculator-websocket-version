@@ -1,0 +1,173 @@
+# Generated from templates/security-scan of nubesegura/nubesegura-checkov-custom-rules. Do not edit by hand:
+# the drift job fails when this file differs from the template output. Regenerate with
+# `python -m security_scan generate --repo <name> --rules-commit <sha> --target <repository folder>`.
+name: security-scan
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-scan-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.14"
+  VISIBILITY: "public"
+  RULES_COMMIT: "536d5ab2d2b060035404b1da280e01127147a81a"
+
+jobs:
+  drift:
+    name: Template drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check that the rules token is available
+        id: token
+        env:
+          RULES_TOKEN: ${{ secrets.CHECKOV_RULES_READ_TOKEN }}
+        run: |
+          if [ -n "$RULES_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            message="Template drift check skipped: CHECKOV_RULES_READ_TOKEN is not available to this pull request (Dependabot or fork); it runs again after the merge."
+            echo "::warning::$message"
+            echo "> **Warning:** $message" >> "$GITHUB_STEP_SUMMARY"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::CHECKOV_RULES_READ_TOKEN is not set; the template drift check cannot run."
+            exit 1
+          fi
+      - name: Check out the repository
+        if: steps.token.outputs.available == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check out the rules at the pinned commit
+        if: steps.token.outputs.available == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: nubesegura/nubesegura-checkov-custom-rules
+          ref: ${{ env.RULES_COMMIT }}
+          token: ${{ secrets.CHECKOV_RULES_READ_TOKEN }}
+          path: security-scan-rules
+          persist-credentials: false
+      - name: Set up Python
+        if: steps.token.outputs.available == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install the generator dependencies
+        if: steps.token.outputs.available == 'true'
+        run: python -m pip install --require-hashes -r security-scan-rules/templates/security-scan/requirements-scan.txt
+      - name: Compare this copy with the template output
+        if: steps.token.outputs.available == 'true'
+        working-directory: security-scan-rules/templates/security-scan
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: python -m security_scan generate --check --repo "${REPOSITORY#*/}" --rules-commit "$RULES_COMMIT" --target "$GITHUB_WORKSPACE"
+
+  pip-audit:
+    name: pip-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install the scan tools
+        run: python -m pip install --require-hashes -r .github/security-scan/requirements-scan.txt
+      - name: Audit every dependency manifest
+        working-directory: .github/security-scan
+        run: python -m security_scan pip-audit
+      - name: Report that Snyk is skipped
+        if: vars.SKIP_SNYK != 'false'
+        run: |
+          message="Snyk skipped: the SKIP_SNYK repository variable is not 'false'. Set it to 'false' to run Snyk Open Source."
+          echo "::notice::$message"
+          echo "> **Note:** $message" >> "$GITHUB_STEP_SUMMARY"
+
+  snyk:
+    name: Snyk Open Source
+    # Runs after pip-audit passes, never in parallel, so a failing audit spends no Snyk test.
+    needs: pip-audit
+    # Opt-in: runs only when the SKIP_SNYK repository variable is exactly 'false' (unset means skip).
+    if: ${{ vars.SKIP_SNYK == 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install the scan tools
+        run: python -m pip install --require-hashes -r .github/security-scan/requirements-scan.txt
+      - name: Test every dependency manifest
+        working-directory: .github/security-scan
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python -m security_scan snyk --visibility "$VISIBILITY"
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository with its full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install the scan tools
+        run: python -m pip install --require-hashes -r .github/security-scan/requirements-scan.txt
+      - name: Scan the commits of this event
+        working-directory: .github/security-scan
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+        run: python -m security_scan gitleaks
+
+  dependabot-coverage:
+    name: Dependabot coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install the scan tools
+        run: python -m pip install --require-hashes -r .github/security-scan/requirements-scan.txt
+      - name: Check the Dependabot configuration
+        working-directory: .github/security-scan
+        run: python -m security_scan dependabot-check

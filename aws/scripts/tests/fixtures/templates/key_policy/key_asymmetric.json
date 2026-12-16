@@ -1,0 +1,17 @@
+{
+  "description": "Asymmetric key",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeySpec"
+        ],
+        "value": "RSA_2048"
+      }
+    ]
+  }
+}

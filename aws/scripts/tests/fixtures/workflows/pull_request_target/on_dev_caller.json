@@ -1,0 +1,11 @@
+{
+  "description": "The dev caller runs on pull_request_target",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "on:\n  push:\n",
+      "new": "on:\n  pull_request_target:\n    branches:\n      - develop\n  push:\n"
+    }
+  ]
+}

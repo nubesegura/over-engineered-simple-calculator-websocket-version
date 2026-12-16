@@ -1,0 +1,17 @@
+{
+  "description": "Fixed Events log group name",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsLogGroup",
+          "Properties",
+          "LogGroupName"
+        ],
+        "value": "/aws/appsync/apis/fixed"
+      }
+    ]
+  }
+}

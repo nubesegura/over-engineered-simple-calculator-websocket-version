@@ -1,0 +1,21 @@
+{
+  "description": "An alarm that notifies something else",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateErrorsAlarm",
+          "Properties",
+          "AlarmActions"
+        ],
+        "value": [
+          {
+            "Ref": "CalculationsTableArn"
+          }
+        ]
+      }
+    ]
+  }
+}

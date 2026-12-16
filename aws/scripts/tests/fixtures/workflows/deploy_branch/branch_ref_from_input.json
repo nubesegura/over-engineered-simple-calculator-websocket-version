@@ -1,0 +1,11 @@
+{
+  "description": "Ref comes from an input",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "          REF: ${{ github.ref }}\n        run: |\n          case",
+      "new": "          REF: ${{ inputs.mode }}\n        run: |\n          case"
+    }
+  ]
+}

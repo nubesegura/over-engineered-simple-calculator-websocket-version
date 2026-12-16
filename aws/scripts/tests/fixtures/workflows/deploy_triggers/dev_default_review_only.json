@@ -1,0 +1,11 @@
+{
+  "description": "Dev defaults to review-only",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "        default: deploy\n",
+      "new": "        default: review-only\n"
+    }
+  ]
+}

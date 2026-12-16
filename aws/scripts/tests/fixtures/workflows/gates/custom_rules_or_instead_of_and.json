@@ -1,0 +1,11 @@
+{
+  "description": "The author and fork tests are joined with || (forks run again)",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/custom-rules-scan.yml",
+      "old": "'dependabot[bot]' &&",
+      "new": "'dependabot[bot]' ||"
+    }
+  ]
+}

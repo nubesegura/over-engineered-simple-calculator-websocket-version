@@ -1,0 +1,10 @@
+{
+  "description": "An extra file under the generated folder",
+  "edits": [
+    {
+      "op": "add",
+      "file": ".github/security-scan/extra.py",
+      "text": "print(1)\n"
+    }
+  ]
+}

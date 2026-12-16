@@ -1,0 +1,11 @@
+{
+  "description": "A composite action installs a package",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "        ACTUAL_ACCOUNT=$(aws sts",
+      "new": "        pip install boto3\n        ACTUAL_ACCOUNT=$(aws sts"
+    }
+  ]
+}

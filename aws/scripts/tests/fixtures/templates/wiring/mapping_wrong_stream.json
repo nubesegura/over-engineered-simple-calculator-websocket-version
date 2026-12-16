@@ -1,0 +1,22 @@
+{
+  "description": "Mapping reads a table ARN",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherFunction",
+          "Properties",
+          "Events",
+          "CalculationsStream",
+          "Properties",
+          "Stream"
+        ],
+        "value": {
+          "Ref": "CalculationsTableArn"
+        }
+      }
+    ]
+  }
+}

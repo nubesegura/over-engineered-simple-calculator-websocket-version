@@ -1,0 +1,11 @@
+{
+  "description": "The rehearsal gate reads another variable",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "${{ vars.PROD_NESTED_POLICY_REHEARSAL }}",
+      "new": "${{ vars.OTHER_FLAG }}"
+    }
+  ]
+}

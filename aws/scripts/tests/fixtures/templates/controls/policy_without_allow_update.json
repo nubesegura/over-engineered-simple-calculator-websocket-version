@@ -1,0 +1,14 @@
+{
+  "description": "No Allow of updates",
+  "patches": {
+    "policy.security": [
+      {
+        "op": "delete",
+        "path": [
+          "Statement",
+          0
+        ]
+      }
+    ]
+  }
+}

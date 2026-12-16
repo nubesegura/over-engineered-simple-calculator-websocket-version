@@ -1,0 +1,16 @@
+{
+  "description": "The ops expression parameter accepts anything",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "AllowedClientIdRegex",
+          "AllowedPattern"
+        ],
+        "value": ".*"
+      }
+    ]
+  }
+}

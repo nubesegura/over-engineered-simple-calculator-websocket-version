@@ -1,0 +1,28 @@
+{
+  "description": "Workload use through one more service",
+  "patches": {
+    "security": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WorkloadRolesUse"
+            }
+          },
+          "Condition",
+          "StringEquals",
+          "kms:ViaService"
+        ],
+        "value": {
+          "Fn::Sub": "sns.${AWS::Region}.amazonaws.com"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "description": "Text log format",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateFunction",
+          "Properties",
+          "LoggingConfig",
+          "LogFormat"
+        ],
+        "value": "Text"
+      }
+    ]
+  }
+}

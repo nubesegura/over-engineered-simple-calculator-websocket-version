@@ -1,0 +1,9 @@
+{
+  "description": "A generated file removed",
+  "edits": [
+    {
+      "op": "delete",
+      "file": ".github/security-scan/tools.yaml"
+    }
+  ]
+}

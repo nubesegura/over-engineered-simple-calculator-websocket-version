@@ -1,0 +1,11 @@
+{
+  "description": "Destroy runs on a push",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "on:\n  workflow_dispatch:\n",
+      "new": "on:\n  push:\n    branches:\n      - develop\n  workflow_dispatch:\n"
+    }
+  ]
+}

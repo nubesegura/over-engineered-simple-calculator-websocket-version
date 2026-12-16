@@ -1,0 +1,18 @@
+{
+  "description": "A user pool resource is added to the ops stack",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "LegacyPool"
+        ],
+        "value": {
+          "Type": "AWS::Cognito::UserPool",
+          "Properties": {}
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The configuration check no longer tests the flag",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "[ \"${!flag}\" = \"true\" ] ||",
+      "new": "[ \"${!flag}\" != \"none\" ] ||"
+    }
+  ]
+}

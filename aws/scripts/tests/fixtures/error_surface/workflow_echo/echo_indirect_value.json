@@ -1,0 +1,11 @@
+{
+  "description": "echo indirect value",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "Secret '$name' is not set",
+      "new": "Secret '${!name}' is not set"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "description": "Custom URL output without its condition",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Outputs",
+          "WebSocketCustomUrl",
+          "Condition"
+        ]
+      }
+    ]
+  }
+}

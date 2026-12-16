@@ -1,0 +1,16 @@
+{
+  "description": "The public client id accepts one character",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "CognitoPublicAppClientId",
+          "AllowedPattern"
+        ],
+        "value": "^[a-z0-9]{1,128}$"
+      }
+    ]
+  }
+}

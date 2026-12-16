@@ -1,0 +1,11 @@
+{
+  "description": "The pull request group lost its ref",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "format('ci-pr-{0}', github.ref)",
+      "new": "'ci-pr'"
+    }
+  ]
+}

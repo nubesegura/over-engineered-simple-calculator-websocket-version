@@ -1,0 +1,11 @@
+{
+  "description": "The script always destroys",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "cfn_destroy.py --mode \"$MODE\"",
+      "new": "cfn_destroy.py --mode destroy"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Branch step renamed",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "- name: Reject a branch that cannot run the environment",
+      "new": "- name: Check the branch"
+    }
+  ]
+}

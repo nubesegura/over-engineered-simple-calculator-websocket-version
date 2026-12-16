@@ -1,0 +1,14 @@
+{
+  "description": "The identity rule is gone",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "IdentityPresent"
+        ]
+      }
+    ]
+  }
+}

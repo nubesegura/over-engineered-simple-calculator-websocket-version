@@ -1,0 +1,19 @@
+{
+  "description": "Old TLS policy",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsDomainNameResource",
+          "Properties",
+          "DomainNameConfigurations",
+          0,
+          "SecurityPolicy"
+        ],
+        "value": "TLS_1_0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "description": "Logs statement for the CloudWatch principal",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "CloudWatchLogsService"
+            }
+          },
+          "Principal"
+        ],
+        "value": {
+          "Service": "cloudwatch.amazonaws.com"
+        }
+      }
+    ]
+  }
+}

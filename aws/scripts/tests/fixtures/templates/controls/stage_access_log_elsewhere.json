@@ -1,0 +1,23 @@
+{
+  "description": "Access records written to the execution group",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "AccessLogSettings",
+          "DestinationArn"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "WebSocketExecutionLogGroup",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

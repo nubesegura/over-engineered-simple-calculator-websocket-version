@@ -1,0 +1,16 @@
+{
+  "description": "The api expression parameter accepts anything",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "AllowedClientIdRegex",
+          "AllowedPattern"
+        ],
+        "value": ".*"
+      }
+    ]
+  }
+}

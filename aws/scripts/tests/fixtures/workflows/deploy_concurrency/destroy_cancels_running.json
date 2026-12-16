@@ -1,0 +1,11 @@
+{
+  "description": "A new destroy cancels the running job",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "cancel-in-progress: false",
+      "new": "cancel-in-progress: true"
+    }
+  ]
+}

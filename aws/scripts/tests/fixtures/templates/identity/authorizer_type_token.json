@@ -1,0 +1,17 @@
+{
+  "description": "A TOKEN authorizer",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizer",
+          "Properties",
+          "AuthorizerType"
+        ],
+        "value": "TOKEN"
+      }
+    ]
+  }
+}

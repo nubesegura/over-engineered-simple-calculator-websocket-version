@@ -1,0 +1,29 @@
+{
+  "description": "The AppSync pattern names another path",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "CloudWatchLogsService"
+            }
+          },
+          "Condition",
+          "ArnLike",
+          "kms:EncryptionContext:aws:logs:arn",
+          3
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/appsync/other/*"
+        }
+      }
+    ]
+  }
+}

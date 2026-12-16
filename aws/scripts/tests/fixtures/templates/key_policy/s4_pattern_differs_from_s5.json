@@ -1,0 +1,29 @@
+{
+  "description": "One pattern of the reader differs from the service statement",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "OperatorLogRead"
+            }
+          },
+          "Condition",
+          "ArnLike",
+          "kms:EncryptionContext:aws:logs:arn",
+          0
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/other-*"
+        }
+      }
+    ]
+  }
+}

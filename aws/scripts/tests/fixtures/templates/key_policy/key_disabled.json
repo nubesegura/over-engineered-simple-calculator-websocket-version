@@ -1,0 +1,17 @@
+{
+  "description": "Key created disabled",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "Enabled"
+        ],
+        "value": false
+      }
+    ]
+  }
+}

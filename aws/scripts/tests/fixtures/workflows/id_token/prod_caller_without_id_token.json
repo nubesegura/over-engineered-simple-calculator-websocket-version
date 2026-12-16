@@ -1,0 +1,11 @@
+{
+  "description": "The prod caller cannot hand the token right on",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "      id-token: write # the called workflow requests the OIDC token\n",
+      "new": ""
+    }
+  ]
+}

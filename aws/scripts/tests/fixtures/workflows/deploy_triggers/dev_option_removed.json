@@ -1,0 +1,11 @@
+{
+  "description": "Dev loses the evidence mode",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "          - evidence\n",
+      "new": ""
+    }
+  ]
+}

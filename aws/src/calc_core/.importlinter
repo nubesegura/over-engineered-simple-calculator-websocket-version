@@ -1,0 +1,35 @@
+[importlinter]
+root_package = calc_core
+include_external_packages = True
+
+[importlinter:contract:domain-and-application-are-cloud-free]
+name = domain and application never import cloud or CLI frameworks
+type = forbidden
+source_modules =
+    calc_core.domain
+    calc_core.application
+forbidden_modules =
+    boto3
+    botocore
+    aws_lambda_powertools
+    typer
+allow_indirect_imports = true
+
+[importlinter:contract:domain-is-innermost]
+name = domain never imports application, adapters or config
+type = forbidden
+source_modules =
+    calc_core.domain
+forbidden_modules =
+    calc_core.application
+    calc_core.adapters
+    calc_core.config
+
+[importlinter:contract:application-does-not-know-adapters]
+name = application never imports adapters or config
+type = forbidden
+source_modules =
+    calc_core.application
+forbidden_modules =
+    calc_core.adapters
+    calc_core.config

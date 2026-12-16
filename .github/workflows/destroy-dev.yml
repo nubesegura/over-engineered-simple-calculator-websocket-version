@@ -1,0 +1,122 @@
+name: Destroy DEV
+
+# Manual teardown of the dev environment of this repository. The safety is inside the workflow and the scripts:
+#   1. mode "plan" is the default: it only lists the root and nested stacks that would be deleted, nothing is touched;
+#   2. mode "destroy" needs the repository name typed in "confirm" (checked here before any credential exists and
+#      again by cfn_destroy.py);
+#   3. it runs only from develop (the dev branch) with the dev GitHub environment and the dev AWS account;
+#   4. there is no destroy workflow for prod.
+# It does not read IAC_TOOL. Nothing owned by another repository is touched (shared pool, SSM contract names,
+# artifacts bucket). Leftovers are searched by the repo-name tag and by name patterns after a destroy.
+# checkov:skip=CKV_GHA_7: the dispatch inputs (mode, confirm) are intentional and only choose the run mode; deviation GHA-DISPATCH-INPUTS, review by 2027-03-31
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "plan = show what would be destroyed (default); destroy = destroy it"
+        type: choice
+        options:
+          - plan
+          - destroy
+        default: plan
+      confirm:
+        description: "Only for mode destroy: type the name of this repository"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.14"
+
+jobs:
+  destroy:
+    name: Destroy dev
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 120
+    # Dev branch only; the request check below repeats it before any install or credential.
+    if: github.ref == 'refs/heads/develop'
+    permissions:
+      id-token: write # Required for requesting the JWT for AWS OIDC
+      contents: read # Required for actions/checkout
+    # Never run a destroy and a deployment against the same environment at once (same group as deploy.yml).
+    concurrency:
+      group: iac-dev
+      cancel-in-progress: false
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Validate the request
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "::error::Only the develop branch can destroy the dev environment (got $GITHUB_REF)"
+            exit 1
+          fi
+          case "$MODE" in
+            plan) ;;
+            destroy)
+              if [ "$CONFIRM" != "$REPO_NAME" ]; then
+                echo "::error::To destroy, type the repository name ($REPO_NAME) in the 'confirm' input"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Mode must be plan or destroy (got '$MODE')"
+              exit 1
+              ;;
+          esac
+          echo "Mode: $MODE"
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # Runtime pins only; test and lint tools are not installed here.
+      - name: Install script dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/scripts-venv"
+          "$RUNNER_TEMP/scripts-venv/bin/python" -m pip install --disable-pip-version-check --require-hashes -r aws/scripts/locks/requirements-runtime.txt
+          echo "$RUNNER_TEMP/scripts-venv/bin" >> "$GITHUB_PATH"
+
+      # Branch, configuration names, OIDC (one hour) and the account check.
+      - name: Front checks
+        uses: ./.github/actions/front-checks
+        with:
+          environment: dev
+          role-arn: ${{ secrets.ROLE_ARN }}
+          account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-destroy-dev-${{ github.run_id }}
+
+      # Mode plan lists the stacks; mode destroy deletes the root stack (nested stacks go with it) and waits.
+      # The typed repository name reaches the script through the environment.
+      - name: Plan or destroy (cfn_destroy.py)
+        env:
+          MODE: ${{ inputs.mode }}
+          ROLE_ARN: ${{ secrets.ROLE_ARN }}
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          CONFIRM_REPOSITORY: ${{ inputs.confirm }}
+        run: |
+          python aws/scripts/cfn_destroy.py --mode "$MODE"
+          if [ "$MODE" != "destroy" ]; then
+            echo "Nothing was destroyed. To destroy, run this workflow again with mode destroy and the repository name in confirm."
+          fi
+
+      # Read-only. Runs only after a successful destroy and fails with the list of leftovers; a key pending deletion is
+      # labelled, not counted. The script prints no identifiers.
+      - name: Verify nothing is left behind (post_destroy_check.py)
+        if: ${{ inputs.mode == 'destroy' }}
+        env:
+          ROLE_ARN: ${{ secrets.ROLE_ARN }}
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+        run: python aws/scripts/post_destroy_check.py

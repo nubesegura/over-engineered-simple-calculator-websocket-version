@@ -1,0 +1,24 @@
+{
+  "description": "A statement id changed",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyDirectGrants"
+            }
+          },
+          "Sid"
+        ],
+        "value": "DenyGrants"
+      }
+    ]
+  }
+}

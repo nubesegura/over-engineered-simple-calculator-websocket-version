@@ -1,0 +1,11 @@
+{
+  "description": "The destroy has its own group",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "group: iac-dev",
+      "new": "group: destroy-dev"
+    }
+  ]
+}

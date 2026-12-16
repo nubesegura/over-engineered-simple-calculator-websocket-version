@@ -1,0 +1,17 @@
+{
+  "description": "Any principal",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerInvokePermission",
+          "Properties",
+          "Principal"
+        ],
+        "value": "*"
+      }
+    ]
+  }
+}

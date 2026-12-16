@@ -1,0 +1,17 @@
+{
+  "description": "Mapping to a fixed stage",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsApiMapping",
+          "Properties",
+          "Stage"
+        ],
+        "value": "dev"
+      }
+    ]
+  }
+}

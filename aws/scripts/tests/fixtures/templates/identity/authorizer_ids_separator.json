@@ -1,0 +1,31 @@
+{
+  "description": "Ids joined with a pipe",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "ALLOWED_CLIENT_IDS"
+        ],
+        "value": {
+          "Fn::Join": [
+            "|",
+            [
+              {
+                "Ref": "CognitoAppClientId"
+              },
+              {
+                "Ref": "CognitoPublicAppClientId"
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

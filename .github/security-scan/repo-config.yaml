@@ -1,0 +1,6 @@
+# Generated from repos.yaml of the security-scan template. Do not edit by hand.
+manifest_exclusions:
+- aws/scripts/locks/requirements-cfn.txt
+- aws/scripts/locks/requirements-sam.txt
+- aws/scripts/locks/requirements-checkov.txt
+dependabot_known_limitations: []

@@ -1,0 +1,14 @@
+{
+  "description": "Rule gone",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "SupportEmailPresent"
+        ]
+      }
+    ]
+  }
+}

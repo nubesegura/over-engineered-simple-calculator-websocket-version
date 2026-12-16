@@ -1,0 +1,17 @@
+{
+  "description": "A template URL to a file that does not exist",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "TemplateURL"
+        ],
+        "value": "nested/absent.yaml"
+      }
+    ]
+  }
+}

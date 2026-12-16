@@ -1,0 +1,11 @@
+{
+  "description": "A reusable workflow from another repository by branch",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "uses: ./.github/workflows/azure-ci.yml",
+      "new": "uses: example/repo/.github/workflows/azure-ci.yml@main"
+    }
+  ]
+}

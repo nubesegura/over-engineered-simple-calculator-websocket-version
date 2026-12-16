@@ -1,0 +1,15 @@
+{
+  "description": "The prod file says dev",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Tags",
+          "env-type"
+        ],
+        "value": "dev"
+      }
+    ]
+  }
+}

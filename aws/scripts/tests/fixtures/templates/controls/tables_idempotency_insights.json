@@ -1,0 +1,19 @@
+{
+  "description": "Contributor Insights on the idempotency table",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "IdempotencyTable",
+          "Properties",
+          "ContributorInsightsSpecification"
+        ],
+        "value": {
+          "Enabled": true
+        }
+      }
+    ]
+  }
+}

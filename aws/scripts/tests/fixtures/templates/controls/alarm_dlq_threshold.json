@@ -1,0 +1,17 @@
+{
+  "description": "DLQ alarm needs five messages",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherDlqAlarm",
+          "Properties",
+          "Threshold"
+        ],
+        "value": 5
+      }
+    ]
+  }
+}

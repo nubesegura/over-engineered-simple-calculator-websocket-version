@@ -1,0 +1,11 @@
+{
+  "description": "A workflow lists the trigger in a sequence",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "on:\n  pull_request:\n    branches:\n      - develop\n      - main\n  workflow_call:\n",
+      "new": "on: [pull_request_target, workflow_call]\n"
+    }
+  ]
+}

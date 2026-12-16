@@ -1,0 +1,15 @@
+{
+  "description": "Prod with a 7-day window",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "KmsDeletionWindowDays"
+        ],
+        "value": "7"
+      }
+    ]
+  }
+}

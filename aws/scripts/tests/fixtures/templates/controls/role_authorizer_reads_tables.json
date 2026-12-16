@@ -1,0 +1,27 @@
+{
+  "description": "The authorizer may read the tables",
+  "patches": {
+    "api": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "WsAuthorizerRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement"
+        ],
+        "value": {
+          "Sid": "Tables",
+          "Effect": "Allow",
+          "Action": "dynamodb:GetItem",
+          "Resource": {
+            "Ref": "CalculationsTableArn"
+          }
+        }
+      }
+    ]
+  }
+}

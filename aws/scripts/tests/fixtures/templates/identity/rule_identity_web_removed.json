@@ -1,0 +1,16 @@
+{
+  "description": "The rule no longer checks the web client",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "IdentityPresent",
+          "Assertions",
+          1
+        ]
+      }
+    ]
+  }
+}

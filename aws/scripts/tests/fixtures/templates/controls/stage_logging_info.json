@@ -1,0 +1,18 @@
+{
+  "description": "INFO logging on the default route",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "DefaultRouteSettings",
+          "LoggingLevel"
+        ],
+        "value": "INFO"
+      }
+    ]
+  }
+}

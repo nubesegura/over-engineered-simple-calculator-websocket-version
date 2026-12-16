@@ -1,0 +1,21 @@
+{
+  "description": "The namespace lets Cognito publish",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsNamespace",
+          "Properties",
+          "PublishAuthModes"
+        ],
+        "value": [
+          {
+            "AuthType": "AMAZON_COGNITO_USER_POOLS"
+          }
+        ]
+      }
+    ]
+  }
+}

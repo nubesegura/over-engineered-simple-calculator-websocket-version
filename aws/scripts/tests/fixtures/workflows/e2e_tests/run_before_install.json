@@ -1,0 +1,17 @@
+{
+  "description": "The step runs before the dependencies are installed",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "      # The tests use fakes for AWS and the network (no boto3 or websockets call); pytest comes from the dev set above.\n      - name: Pytest (offline tests of the authenticated e2e driver)\n        run: python -m pytest scripts/e2e/tests/test_auth_e2e.py -q\n",
+      "new": ""
+    },
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "      - name: Install Dependencies\n        run: pip install -r aws/scripts/requirements-dev.txt\n",
+      "new": "      - name: Pytest (offline tests of the authenticated e2e driver)\n        run: python -m pytest scripts/e2e/tests/test_auth_e2e.py -q\n\n      - name: Install Dependencies\n        run: pip install -r aws/scripts/requirements-dev.txt\n"
+    }
+  ]
+}

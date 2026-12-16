@@ -1,0 +1,11 @@
+{
+  "description": "Target is a constant",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "          TARGET: ${{ inputs.environment }}\n          REF: ${{ github.ref }}",
+      "new": "          TARGET: dev\n          REF: ${{ github.ref }}"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "GraphQL with a wildcard expression",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlApi",
+          "Properties",
+          "UserPoolConfig",
+          "AppIdClientRegex"
+        ],
+        "value": ".*"
+      }
+    ]
+  }
+}

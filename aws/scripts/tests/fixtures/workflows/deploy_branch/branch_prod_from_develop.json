@@ -1,0 +1,11 @@
+{
+  "description": "Prod allowed from develop",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "dev:refs/heads/develop | prod:refs/heads/main) ;;\n            *)\n              echo \"::error::Branch",
+      "new": "dev:refs/heads/develop | prod:refs/heads/develop) ;;\n            *)\n              echo \"::error::Branch"
+    }
+  ]
+}

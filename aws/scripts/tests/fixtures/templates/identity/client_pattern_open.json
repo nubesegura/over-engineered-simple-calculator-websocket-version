@@ -1,0 +1,16 @@
+{
+  "description": "The web client id accepts anything",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "CognitoAppClientId",
+          "AllowedPattern"
+        ],
+        "value": ".*"
+      }
+    ]
+  }
+}

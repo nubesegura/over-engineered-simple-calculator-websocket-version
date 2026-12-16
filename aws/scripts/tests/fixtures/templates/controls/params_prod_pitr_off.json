@@ -1,0 +1,15 @@
+{
+  "description": "Prod without PITR",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "TablePointInTimeRecovery"
+        ],
+        "value": "false"
+      }
+    ]
+  }
+}

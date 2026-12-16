@@ -1,0 +1,11 @@
+{
+  "description": "deploy.yml always uses dev",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "environment: ${{ inputs.environment }}\n    timeout-minutes",
+      "new": "environment: dev\n    timeout-minutes"
+    }
+  ]
+}

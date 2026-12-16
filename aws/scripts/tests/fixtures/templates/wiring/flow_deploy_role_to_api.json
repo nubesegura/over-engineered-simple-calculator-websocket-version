@@ -1,0 +1,20 @@
+{
+  "description": "The deploy role name reaches the api stack",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "DeployRoleName"
+        ],
+        "value": {
+          "Ref": "DeployRoleName"
+        }
+      }
+    ]
+  }
+}

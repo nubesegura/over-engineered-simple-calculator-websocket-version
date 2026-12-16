@@ -1,0 +1,38 @@
+{
+  "description": "DescribeKey with an encryption context condition",
+  "patches": {
+    "security": [
+      {
+        "op": "copy",
+        "from": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "OperatorLogRead"
+            }
+          },
+          "Condition",
+          "ArnLike"
+        ],
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "OperatorLogReadDescribe"
+            }
+          },
+          "Condition",
+          "ArnLike"
+        ]
+      }
+    ]
+  }
+}

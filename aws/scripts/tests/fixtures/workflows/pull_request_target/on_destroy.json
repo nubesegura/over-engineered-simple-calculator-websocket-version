@@ -1,0 +1,11 @@
+{
+  "description": "The destroy runs on pull_request_target",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "on:\n  workflow_dispatch:\n",
+      "new": "on:\n  pull_request_target:\n  workflow_dispatch:\n"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "IAC_TOOL has no default",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "IAC_TOOL: ${{ vars.IAC_TOOL || 'cloudformation' }}",
+      "new": "IAC_TOOL: ${{ vars.IAC_TOOL }}"
+    }
+  ]
+}

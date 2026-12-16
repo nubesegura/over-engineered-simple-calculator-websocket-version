@@ -1,0 +1,23 @@
+{
+  "description": "Alarm statement without the account condition",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "CloudWatchAlarmsToTopic"
+            }
+          },
+          "Condition"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "description": "The logs role written as a literal ARN",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "ApiGatewayAccountLogsRole"
+            }
+          },
+          "Fn::If",
+          1,
+          "Condition",
+          "ArnEquals",
+          "aws:PrincipalArn"
+        ],
+        "value": "arn:aws:iam::123456789012:role/example"
+      }
+    ]
+  }
+}

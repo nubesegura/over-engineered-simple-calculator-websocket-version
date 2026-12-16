@@ -1,0 +1,16 @@
+{
+  "description": "The rule no longer compares the two ids",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "IdentityPresent",
+          "Assertions",
+          3
+        ]
+      }
+    ]
+  }
+}

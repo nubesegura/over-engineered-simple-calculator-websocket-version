@@ -1,0 +1,11 @@
+{
+  "description": "Prod deploys from develop",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "      - main\n",
+      "new": "      - develop\n"
+    }
+  ]
+}

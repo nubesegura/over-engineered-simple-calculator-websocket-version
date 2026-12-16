@@ -1,0 +1,20 @@
+{
+  "description": "The identity source always includes the query string",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizer",
+          "Properties",
+          "IdentitySource"
+        ],
+        "value": [
+          "route.request.header.Authorization",
+          "route.request.querystring.token"
+        ]
+      }
+    ]
+  }
+}

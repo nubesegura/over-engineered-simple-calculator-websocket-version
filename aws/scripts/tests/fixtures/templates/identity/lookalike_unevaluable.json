@@ -1,0 +1,29 @@
+{
+  "description": "The ops expression refers to a parameter that does not exist",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsStack",
+          "Properties",
+          "Parameters",
+          "AllowedClientIdRegex"
+        ],
+        "value": {
+          "Fn::Join": [
+            "",
+            [
+              "^(",
+              {
+                "Ref": "Missing"
+              },
+              ")$"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

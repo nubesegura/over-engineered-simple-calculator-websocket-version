@@ -1,0 +1,11 @@
+{
+  "description": "A timeout of six hours",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "timeout-minutes: 20",
+      "new": "timeout-minutes: 360"
+    }
+  ]
+}

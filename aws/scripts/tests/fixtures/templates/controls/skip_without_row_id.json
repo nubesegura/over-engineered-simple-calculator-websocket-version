@@ -1,0 +1,20 @@
+{
+  "description": "A skip whose reason does not start with a deviation row id",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "Metadata",
+          "checkov",
+          "skip",
+          0,
+          "comment"
+        ],
+        "value": "point-in-time recovery is off in dev"
+      }
+    ]
+  }
+}

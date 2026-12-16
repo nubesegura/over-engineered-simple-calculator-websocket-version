@@ -1,0 +1,14 @@
+{
+  "description": "The artifacts prefix pattern lost the repository",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "artifactsPrefixPattern"
+        ],
+        "value": "{env}"
+      }
+    ]
+  }
+}

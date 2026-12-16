@@ -1,0 +1,30 @@
+{
+  "description": "The role as the principal instead of a condition",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "ApiGatewayAccountLogsRole"
+            }
+          },
+          "Fn::If",
+          1,
+          "Principal"
+        ],
+        "value": {
+          "AWS": {
+            "Ref": "ApiGatewayCloudWatchRoleArn"
+          }
+        }
+      }
+    ]
+  }
+}

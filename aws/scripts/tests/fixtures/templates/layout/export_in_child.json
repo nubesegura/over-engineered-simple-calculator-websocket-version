@@ -1,0 +1,18 @@
+{
+  "description": "An output of the security stack is exported",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Outputs",
+          "KmsKeyArn",
+          "Export"
+        ],
+        "value": {
+          "Name": "shared-key"
+        }
+      }
+    ]
+  }
+}

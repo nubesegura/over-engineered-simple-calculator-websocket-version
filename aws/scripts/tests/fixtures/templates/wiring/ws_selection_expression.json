@@ -1,0 +1,17 @@
+{
+  "description": "Another selection expression",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketApi",
+          "Properties",
+          "RouteSelectionExpression"
+        ],
+        "value": "$request.body.type"
+      }
+    ]
+  }
+}

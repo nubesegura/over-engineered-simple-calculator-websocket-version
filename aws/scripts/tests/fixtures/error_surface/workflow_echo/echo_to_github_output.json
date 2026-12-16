@@ -1,0 +1,11 @@
+{
+  "description": "echo to github output",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "echo \"Mode: $MODE\"",
+      "new": "echo \"pool=${COGNITO_USER_POOL_ID}\" >> \"$GITHUB_OUTPUT\""
+    }
+  ]
+}

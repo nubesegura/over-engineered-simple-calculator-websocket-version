@@ -1,0 +1,25 @@
+{
+  "description": "Key statement without the service limit",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "WsHandlerRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "UseKeyThroughTablesAndLogs"
+            }
+          },
+          "Condition"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "description": "No Errors alarm for the handler",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "WsHandlerErrorsAlarm"
+        ]
+      }
+    ]
+  }
+}

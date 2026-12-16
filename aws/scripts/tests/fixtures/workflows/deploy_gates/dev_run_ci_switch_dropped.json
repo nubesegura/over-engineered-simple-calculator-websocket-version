@@ -1,0 +1,11 @@
+{
+  "description": "The dev ci job ignores RUN_CI_ON_GITHUB",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "before CI).\n    if: \"(github.event_name == 'workflow_dispatch' || (vars.RUN_CI_ON_GITHUB != 'false' && vars.DEPLOY_ON_PUSH == 'true'))",
+      "new": "before CI).\n    if: \"(github.event_name == 'workflow_dispatch' || vars.DEPLOY_ON_PUSH == 'true')"
+    }
+  ]
+}

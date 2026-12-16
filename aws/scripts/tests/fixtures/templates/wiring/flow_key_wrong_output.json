@@ -1,0 +1,23 @@
+{
+  "description": "The data stack receives the alias",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "DataStack",
+          "Properties",
+          "Parameters",
+          "KmsKeyArn"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "SecurityStack",
+            "Outputs.KmsKeyAliasName"
+          ]
+        }
+      }
+    ]
+  }
+}

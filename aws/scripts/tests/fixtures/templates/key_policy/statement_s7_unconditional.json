@@ -1,0 +1,36 @@
+{
+  "description": "The logs role statement no longer depends on the parameter",
+  "patches": {
+    "security": [
+      {
+        "op": "copy",
+        "from": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "ApiGatewayAccountLogsRole"
+            }
+          },
+          "Fn::If",
+          1
+        ],
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "ApiGatewayAccountLogsRole"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

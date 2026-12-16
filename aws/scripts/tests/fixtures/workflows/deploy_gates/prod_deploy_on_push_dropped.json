@@ -1,0 +1,11 @@
+{
+  "description": "Prod no longer needs DEPLOY_ON_PUSH",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "agree.\n    if: \"(github.event_name == 'workflow_dispatch' || (vars.RUN_CI_ON_GITHUB != 'false' && vars.DEPLOY_PROD_ON_PUSH == 'true'))",
+      "new": "agree.\n    if: \"(github.event_name == 'workflow_dispatch' || vars.RUN_CI_ON_GITHUB != 'false')"
+    }
+  ]
+}

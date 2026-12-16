@@ -1,0 +1,11 @@
+{
+  "description": "Any pair is accepted",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "            *)\n              echo \"::error::Branch $REF cannot",
+      "new": "            *) ;;\n            x)\n              echo \"::error::Branch $REF cannot"
+    }
+  ]
+}

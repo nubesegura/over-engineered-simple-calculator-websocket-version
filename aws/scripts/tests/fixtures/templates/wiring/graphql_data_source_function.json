@@ -1,0 +1,23 @@
+{
+  "description": "Data source invokes the handler",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateDataSource",
+          "Properties",
+          "LambdaConfig",
+          "LambdaFunctionArn"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "WsHandlerFunction",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

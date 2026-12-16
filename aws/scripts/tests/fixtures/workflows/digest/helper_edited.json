@@ -1,0 +1,11 @@
+{
+  "description": "A hand edit of a generated helper",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/security-scan/repo-config.yaml",
+      "old": "dependabot_known_limitations: []",
+      "new": "dependabot_known_limitations: [x]"
+    }
+  ]
+}

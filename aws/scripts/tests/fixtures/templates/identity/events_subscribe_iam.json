@@ -1,0 +1,22 @@
+{
+  "description": "Events default subscribe for IAM",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsApi",
+          "Properties",
+          "EventConfig",
+          "DefaultSubscribeAuthModes"
+        ],
+        "value": [
+          {
+            "AuthType": "AWS_IAM"
+          }
+        ]
+      }
+    ]
+  }
+}

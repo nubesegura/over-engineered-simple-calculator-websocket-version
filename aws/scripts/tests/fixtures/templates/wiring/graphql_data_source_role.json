@@ -1,0 +1,22 @@
+{
+  "description": "Data source with the calculate role",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateDataSource",
+          "Properties",
+          "ServiceRoleArn"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "CalculateRole",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

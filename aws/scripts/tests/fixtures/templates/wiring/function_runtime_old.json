@@ -1,0 +1,16 @@
+{
+  "description": "An old runtime in Globals",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Globals",
+          "Function",
+          "Runtime"
+        ],
+        "value": "python3.9"
+      }
+    ]
+  }
+}

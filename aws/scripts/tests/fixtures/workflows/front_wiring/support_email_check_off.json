@@ -1,0 +1,11 @@
+{
+  "description": "The support address check never runs",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "if [ -n \"$SUPPORT_EMAIL_SET\" ] && [ \"$SUPPORT_EMAIL_SET\" != \"true\" ]; then",
+      "new": "if false; then"
+    }
+  ]
+}

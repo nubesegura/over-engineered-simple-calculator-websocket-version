@@ -1,0 +1,15 @@
+{
+  "description": "Prod without Contributor Insights",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "TableContributorInsights"
+        ],
+        "value": "false"
+      }
+    ]
+  }
+}

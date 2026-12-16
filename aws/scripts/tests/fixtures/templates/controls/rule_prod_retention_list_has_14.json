@@ -1,0 +1,20 @@
+{
+  "description": "The list accepts 14 days",
+  "patches": {
+    "root": [
+      {
+        "op": "append",
+        "path": [
+          "Rules",
+          "ProdInvariants",
+          "Assertions",
+          5,
+          "Assert",
+          "Fn::Contains",
+          0
+        ],
+        "value": "14"
+      }
+    ]
+  }
+}

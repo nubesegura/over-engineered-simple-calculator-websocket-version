@@ -1,0 +1,11 @@
+{
+  "description": "The rejection prints the value",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "echo \"::error::Unsupported value for the IAC_TOOL variable.",
+      "new": "echo \"::error::Unsupported value $IAC_TOOL for the IAC_TOOL variable."
+    }
+  ]
+}

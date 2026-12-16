@@ -1,0 +1,17 @@
+{
+  "description": "HTTP subscription",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "AlertsEmailSubscription",
+          "Properties",
+          "Protocol"
+        ],
+        "value": "http"
+      }
+    ]
+  }
+}

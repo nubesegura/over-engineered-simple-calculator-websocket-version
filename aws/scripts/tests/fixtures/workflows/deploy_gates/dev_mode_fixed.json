@@ -1,0 +1,11 @@
+{
+  "description": "The dev caller ignores the chosen mode",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "mode: ${{ inputs.mode || 'deploy' }}",
+      "new": "mode: deploy"
+    }
+  ]
+}

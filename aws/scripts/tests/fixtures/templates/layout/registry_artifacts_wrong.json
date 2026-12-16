@@ -1,0 +1,14 @@
+{
+  "description": "The artifacts bucket parameter is not an add-ons parameter",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "artifactsBucketParameter"
+        ],
+        "value": "/team/bucket"
+      }
+    ]
+  }
+}

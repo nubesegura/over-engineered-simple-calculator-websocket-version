@@ -1,0 +1,18 @@
+{
+  "description": "The principal id as the prefix",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "AccessLogSettings",
+          "Format"
+        ],
+        "value": "{\"requestId\":\"$context.requestId\",\"requestTimeEpoch\":\"$context.requestTimeEpoch\",\"connectionId\":\"$context.connectionId\",\"eventType\":\"$context.eventType\",\"routeKey\":\"$context.routeKey\",\"status\":\"$context.status\",\"integrationLatency\":\"$context.integrationLatency\",\"authorizeStatus\":\"$context.authorize.status\",\"subPrefix\":\"$context.authorizer.principalId\"}"
+      }
+    ]
+  }
+}

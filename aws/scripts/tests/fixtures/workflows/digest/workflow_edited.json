@@ -1,0 +1,11 @@
+{
+  "description": "A hand edit of the generated workflow",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/security-scan.yml",
+      "old": "VISIBILITY: \"public\"",
+      "new": "VISIBILITY: \"private\""
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "description": "A queue name with the wrong acronym",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherDlq",
+          "Properties",
+          "QueueName"
+        ],
+        "value": {
+          "Fn::Sub": "q-${StrippedRegion}-${Context}-${Workload}-ops-publisher-dlq-${EnvironmentType}"
+        }
+      }
+    ]
+  }
+}

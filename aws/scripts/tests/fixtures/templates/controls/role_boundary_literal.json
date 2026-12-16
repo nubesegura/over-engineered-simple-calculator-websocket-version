@@ -1,0 +1,17 @@
+{
+  "description": "A literal boundary ARN",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsHandlerRole",
+          "Properties",
+          "PermissionsBoundary"
+        ],
+        "value": "arn:aws:iam::123456789012:policy/x"
+      }
+    ]
+  }
+}

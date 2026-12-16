@@ -1,0 +1,11 @@
+{
+  "description": "review-only is accepted like deploy",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "deploy | evidence) ;;",
+      "new": "deploy | evidence | review-only) ;;"
+    }
+  ]
+}

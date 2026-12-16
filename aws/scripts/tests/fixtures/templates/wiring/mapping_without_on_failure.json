@@ -1,0 +1,19 @@
+{
+  "description": "No on-failure destination",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsPublisherFunction",
+          "Properties",
+          "Events",
+          "CalculationsStream",
+          "Properties",
+          "DestinationConfig"
+        ]
+      }
+    ]
+  }
+}

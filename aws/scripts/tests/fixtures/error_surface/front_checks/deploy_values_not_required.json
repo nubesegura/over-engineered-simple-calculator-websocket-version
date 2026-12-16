@@ -1,0 +1,11 @@
+{
+  "description": "deploy values not required",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "REQUIRED_ALWAYS + (REQUIRED_FOR_DEPLOY if deploy else ())",
+      "new": "REQUIRED_ALWAYS"
+    }
+  ]
+}

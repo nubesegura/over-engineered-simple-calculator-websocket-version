@@ -1,0 +1,11 @@
+{
+  "description": "echo command result",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "echo \"Mode: $MODE\"",
+      "new": "echo \"Mode: $(aws sts get-caller-identity --query Account --output text)\""
+    }
+  ]
+}

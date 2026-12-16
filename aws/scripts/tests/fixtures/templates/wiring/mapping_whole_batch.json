@@ -1,0 +1,19 @@
+{
+  "description": "Whole-batch failures",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsPublisherFunction",
+          "Properties",
+          "Events",
+          "CalculationsStream",
+          "Properties",
+          "FunctionResponseTypes"
+        ]
+      }
+    ]
+  }
+}

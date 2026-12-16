@@ -1,0 +1,21 @@
+{
+  "description": "The real-time domain reads the HTTP domain",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Outputs",
+          "EventsRealtimeDomain",
+          "Value"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "OpsStack",
+            "Outputs.EventsHttpDomain"
+          ]
+        }
+      }
+    ]
+  }
+}

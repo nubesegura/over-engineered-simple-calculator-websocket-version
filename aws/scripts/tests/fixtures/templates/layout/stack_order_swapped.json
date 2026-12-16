@@ -1,0 +1,36 @@
+{
+  "description": "The security stack is moved to the end of the root",
+  "patches": {
+    "root": [
+      {
+        "op": "copy",
+        "from": [
+          "Resources",
+          "SecurityStack"
+        ],
+        "path": [
+          "Metadata",
+          "held"
+        ]
+      },
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "SecurityStack"
+        ]
+      },
+      {
+        "op": "copy",
+        "from": [
+          "Metadata",
+          "held"
+        ],
+        "path": [
+          "Resources",
+          "SecurityStack"
+        ]
+      }
+    ]
+  }
+}

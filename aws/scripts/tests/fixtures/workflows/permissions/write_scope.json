@@ -1,0 +1,11 @@
+{
+  "description": "Write access at the top level",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "permissions:\n  contents: read",
+      "new": "permissions:\n  contents: write"
+    }
+  ]
+}

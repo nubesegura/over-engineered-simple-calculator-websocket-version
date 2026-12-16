@@ -1,0 +1,11 @@
+{
+  "description": "A variable is expanded inside an action run block",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "        ACTUAL_ACCOUNT=$(aws sts",
+      "new": "        REGION=${{ vars.AWS_REGION }}\n        ACTUAL_ACCOUNT=$(aws sts"
+    }
+  ]
+}

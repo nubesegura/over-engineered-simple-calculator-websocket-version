@@ -1,0 +1,16 @@
+{
+  "description": "Retained nested stack",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "DataStack",
+          "DeletionPolicy"
+        ],
+        "value": "Retain"
+      }
+    ]
+  }
+}

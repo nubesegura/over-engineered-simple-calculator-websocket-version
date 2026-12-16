@@ -1,0 +1,23 @@
+{
+  "description": "CloudWatch allowed without the account condition",
+  "patches": {
+    "ops": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "AlertsTopicPolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "AllowCloudWatchAlarms"
+            }
+          },
+          "Condition"
+        ]
+      }
+    ]
+  }
+}

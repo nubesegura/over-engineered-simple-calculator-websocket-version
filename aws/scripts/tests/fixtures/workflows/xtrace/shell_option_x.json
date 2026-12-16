@@ -1,0 +1,11 @@
+{
+  "description": "The shell of a step traces",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "      shell: bash\n      env:\n        TARGET: ${{ inputs.environment }}\n        EXPECTED_ACCOUNT",
+      "new": "      shell: bash -x {0}\n      env:\n        TARGET: ${{ inputs.environment }}\n        EXPECTED_ACCOUNT"
+    }
+  ]
+}

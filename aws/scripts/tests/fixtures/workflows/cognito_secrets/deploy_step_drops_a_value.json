@@ -1,0 +1,11 @@
+{
+  "description": "The deploy step no longer passes the app client id",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}\n          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}\n        run: python",
+      "new": "          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}\n        run: python"
+    }
+  ]
+}

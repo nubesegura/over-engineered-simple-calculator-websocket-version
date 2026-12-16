@@ -1,0 +1,20 @@
+{
+  "description": "A third Events provider",
+  "patches": {
+    "ops": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "EventsApi",
+          "Properties",
+          "EventConfig",
+          "AuthProviders"
+        ],
+        "value": {
+          "AuthType": "API_KEY"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "description": "The key policy names iam- roles",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WorkloadRolesUse"
+            }
+          },
+          "Condition",
+          "ArnLike",
+          "aws:PrincipalArn"
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/iam-${StrippedRegion}-${Context}-${Workload}-*-${EnvironmentType}"
+        }
+      }
+    ]
+  }
+}

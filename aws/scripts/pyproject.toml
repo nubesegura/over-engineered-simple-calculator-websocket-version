@@ -1,0 +1,42 @@
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "S", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# These files run fixed argument lists (pip, aws, curl, the runner of the deploy scripts), never through a shell,
+# and resolve the tool from PATH on the runner.
+"{build_layer,post_destroy_check,smoke_test,iac_common}.py" = ["S603", "S607"]
+"tests/**" = [
+    "S101",  # pytest uses plain asserts
+    "S105",  # fake tokens in fixtures
+    "S106",
+    "N803",  # fake clients mirror the boto3 keyword names (StackName, Bucket, ...)
+]
+
+[tool.ruff.lint.isort]
+# The test modules import the shared helpers of tests/templates/conftest.py by name.
+known-first-party = ["conftest"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+mypy_path = "$MYPY_CONFIG_FILE_DIR:$MYPY_CONFIG_FILE_DIR/tests:$MYPY_CONFIG_FILE_DIR/tests/templates"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = [".", "tests/templates"]
+testpaths = ["tests"]
+addopts = "--cov --cov-report=term-missing:skip-covered --cov-fail-under=85"
+
+[tool.coverage.run]
+source = ["."]
+branch = true
+omit = ["tests/*"]

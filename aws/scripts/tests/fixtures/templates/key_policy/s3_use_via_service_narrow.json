@@ -1,0 +1,28 @@
+{
+  "description": "DescribeKey only through DynamoDB",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DeployRoleUse"
+            }
+          },
+          "Condition",
+          "StringEquals",
+          "kms:ViaService"
+        ],
+        "value": {
+          "Fn::Sub": "dynamodb.${AWS::Region}.amazonaws.com"
+        }
+      }
+    ]
+  }
+}

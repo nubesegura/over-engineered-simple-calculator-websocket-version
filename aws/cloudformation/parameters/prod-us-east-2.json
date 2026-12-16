@@ -1,0 +1,29 @@
+{
+  "Parameters": {
+    "EnvironmentType": "prod",
+    "Context": "oecalc",
+    "Workload": "ws",
+    "StrippedRegion": "useast2",
+    "PermissionsBoundaryName": "iamp-useast2-baseline-boundary-org",
+    "DeployRoleName": "iamr-useast2-baseline-githubdeploy-org",
+    "LogRetentionDays": "90",
+    "KmsDeletionWindowDays": "30",
+    "TablePointInTimeRecovery": "true",
+    "TableDeletionProtection": "true",
+    "TableContributorInsights": "true",
+    "EnableXRay": "true",
+    "WsThrottlingRateLimit": "10",
+    "WsThrottlingBurstLimit": "20",
+    "ConnectThrottlingRateLimit": "2",
+    "ConnectThrottlingBurstLimit": "5",
+    "AcceptQueryToken": "false",
+    "EnableWsCustomDomain": "false"
+  },
+  "Tags": {
+    "team-owner": "nube-segura",
+    "project-name": "over-engineered-calculator",
+    "app-name": "calc-websocket",
+    "repo-name": "over-engineered-simple-calculator-websocket-version",
+    "env-type": "prod"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Log group without the key",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "CalculateLogGroup",
+          "Properties",
+          "KmsKeyId"
+        ]
+      }
+    ]
+  }
+}

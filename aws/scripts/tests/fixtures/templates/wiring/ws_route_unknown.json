@@ -1,0 +1,17 @@
+{
+  "description": "An unknown route key",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "DefaultRoute",
+          "Properties",
+          "RouteKey"
+        ],
+        "value": "$other"
+      }
+    ]
+  }
+}

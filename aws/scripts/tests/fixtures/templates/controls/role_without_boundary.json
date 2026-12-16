@@ -1,0 +1,16 @@
+{
+  "description": "No boundary",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "CalculateRole",
+          "Properties",
+          "PermissionsBoundary"
+        ]
+      }
+    ]
+  }
+}

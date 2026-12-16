@@ -1,0 +1,11 @@
+{
+  "description": "The destroy timeout is shorter than a stack deletion",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "timeout-minutes: 120",
+      "new": "timeout-minutes: 30"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "description": "No filter",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsPublisherFunction",
+          "Properties",
+          "Events",
+          "CalculationsStream",
+          "Properties",
+          "FilterCriteria"
+        ]
+      }
+    ]
+  }
+}

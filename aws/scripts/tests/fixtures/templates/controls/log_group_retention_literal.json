@@ -1,0 +1,17 @@
+{
+  "description": "Literal retention",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsLogGroup",
+          "Properties",
+          "RetentionInDays"
+        ],
+        "value": 14
+      }
+    ]
+  }
+}

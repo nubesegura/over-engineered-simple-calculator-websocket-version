@@ -1,0 +1,15 @@
+{
+  "description": "An e-mail address in a file",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "SupportEmail"
+        ],
+        "value": "ops@example.invalid"
+      }
+    ]
+  }
+}

@@ -1,0 +1,186 @@
+name: CI
+
+# Top-level CI workflow for repository governance and orchestration of cloud CI pipelines.
+# Runs on pull requests to develop and main, and is invoked as a gate by the deploy workflows (workflow_call).
+# It is the only caller of the AWS and Azure quality gates, so each gate runs once.
+# Optional switch: the repository variable RUN_CI_ON_GITHUB set to `false` skips these jobs; any other value or unset runs them.
+# A run called from a manual (workflow_dispatch) deploy ignores the switch: github.event_name is the caller's event.
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A direct pull request run shares one group per ref, so a newer push to the PR cancels the older
+# run. Every other run (a call through workflow_call, where github.workflow is the name of
+# the caller) gets its own group from the run id: it never waits for, never replaces and is never
+# cancelled by another run, so no pending deploy run is dropped. The literal workflow name
+# below must follow a rename of this file's `name:`; if it does not, PR runs simply stop cancelling.
+concurrency:
+  group: ${{ github.workflow == 'CI' && github.event_name == 'pull_request' && format('ci-pr-{0}', github.ref) || format('ci-run-{0}-{1}', github.workflow, github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.14"
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+
+jobs:
+  governance:
+    name: Repository Governance & DLP
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify No Sensitive Files Staged
+        run: |
+          forbidden_files=$(git ls-files | grep -E '(\.env|secrets\.yml|\.pem|\.key|\.pfx|\.p12)$|(^|/)(\.env\.[^/]+|id_rsa[^/]*)$' || true)
+          if [ -n "$forbidden_files" ]; then
+            echo "::error::Sensitive files found in repository index: $forbidden_files"
+            exit 1
+          fi
+          echo "No sensitive secrets files found."
+
+      - name: Verify No Ignored Files Are Tracked
+        run: |
+          # Files that stay on each developer's machine are ignored by
+          # .gitignore; a tracked file that matches an ignore rule means one of them was added by force.
+          tracked_ignored=$(git ls-files --cached --ignored --exclude-standard || true)
+          if [ -n "$tracked_ignored" ]; then
+            echo "::error::Tracked files match .gitignore: $tracked_ignored"
+            exit 1
+          fi
+          echo "No tracked file matches .gitignore."
+
+      - name: Verify Parameter Files Match the Repository
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          # Each parameter file is named <env>-<region>.json and carries the five mandatory tags; its
+          # repo-name must be this repository and its env-type must be the environment in the file name.
+          shopt -s nullglob
+          files=(aws/cloudformation/parameters/*.json)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::No parameter file found in aws/cloudformation/parameters"
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            env_name=$(basename "$file" | cut -d- -f1)
+            for key in team-owner project-name app-name repo-name env-type; do
+              if ! jq -e --arg key "$key" '.Tags[$key] | type == "string" and length > 0' "$file" > /dev/null; then
+                echo "::error file=$file::Mandatory tag '$key' is missing or empty"
+                exit 1
+              fi
+            done
+            if [ "$(jq -r '.Tags["repo-name"]' "$file")" != "$REPO_NAME" ]; then
+              echo "::error file=$file::Tag 'repo-name' does not match the repository name ($REPO_NAME)"
+              exit 1
+            fi
+            if [ "$(jq -r '.Tags["env-type"]' "$file")" != "$env_name" ]; then
+              echo "::error file=$file::Tag 'env-type' does not match the environment in the file name ($env_name)"
+              exit 1
+            fi
+          done
+          echo "Parameter files carry the mandatory tags; repo-name = $REPO_NAME"
+
+      - name: Verify Dependabot Directories Exist
+        run: |
+          # Every directory listed in .github/dependabot.yml (directory: or directories:, globs
+          # included) must exist, otherwise Dependabot silently skips it.
+          dirs=$(awk '
+            /^[[:space:]]*(#|$)/ { next }
+            /^[[:space:]]*directory:/ { print $2; list = 0; next }
+            /^[[:space:]]*directories:/ { list = 1; next }
+            list && /^[[:space:]]*-[[:space:]]/ { print $2; next }
+            { list = 0 }
+          ' .github/dependabot.yml | tr -d "\"'")
+          if [ -z "$dirs" ]; then
+            echo "::error file=.github/dependabot.yml::No directory found in the Dependabot configuration"
+            exit 1
+          fi
+          missing=0
+          while IFS= read -r dir; do
+            path=".${dir%/}"
+            if [[ "$path" == *[*?[]* ]]; then
+              shopt -s globstar
+              compgen -G "$path/" > /dev/null && found=1 || found=0
+            else
+              [ -d "$path" ] && found=1 || found=0
+            fi
+            if [ "$found" -eq 0 ]; then
+              echo "::error file=.github/dependabot.yml::Dependabot directory '$dir' does not exist"
+              missing=1
+            fi
+          done <<< "$dirs"
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Every Dependabot directory exists."
+
+  actionlint:
+    name: Workflows (actionlint with shellcheck)
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The release is pinned and its tarball is checked against the literal SHA-256 in ACTIONLINT_SHA256
+      # before use. shellcheck is preinstalled on the runner and actionlint runs it on every `run:` block.
+      - name: actionlint
+        run: |
+          set -euo pipefail
+          bash scripts/ci/install_actionlint.sh "$ACTIONLINT_VERSION" "$ACTIONLINT_SHA256" "$RUNNER_TEMP/actionlint"
+          "$RUNNER_TEMP/actionlint/actionlint" -color
+
+  docs:
+    name: Docs and repository scripts (lint)
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: aws/scripts/requirements-dev.txt
+
+      - name: Install Dependencies
+        run: pip install -r aws/scripts/requirements-dev.txt
+
+      - name: Ruff (lint and format of the diagram builders and the e2e scripts)
+        run: |
+          ruff check scripts
+          ruff format --check scripts
+
+      # The tests use fakes for AWS and the network (no boto3 or websockets call); pytest comes from the dev set above.
+      - name: Pytest (offline tests of the authenticated e2e driver)
+        run: python -m pytest scripts/e2e/tests/test_auth_e2e.py -q
+
+  aws-ci:
+    name: AWS Quality Gate
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/aws-ci.yml
+
+  azure-ci:
+    name: Azure Quality Gate
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/azure-ci.yml

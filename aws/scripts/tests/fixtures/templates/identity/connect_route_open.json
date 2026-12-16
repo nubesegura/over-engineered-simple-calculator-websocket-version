@@ -1,0 +1,17 @@
+{
+  "description": "The connect route without authorization",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ConnectRoute",
+          "Properties",
+          "AuthorizationType"
+        ],
+        "value": "NONE"
+      }
+    ]
+  }
+}

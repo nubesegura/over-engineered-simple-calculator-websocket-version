@@ -1,0 +1,19 @@
+{
+  "description": "Data trace on the connect route",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "RouteSettings",
+          "$connect",
+          "DataTraceEnabled"
+        ],
+        "value": true
+      }
+    ]
+  }
+}

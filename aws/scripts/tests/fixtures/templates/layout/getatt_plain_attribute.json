@@ -1,0 +1,23 @@
+{
+  "description": "The root reads a plain attribute of a stack",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsStack",
+          "Properties",
+          "Parameters",
+          "OpsPublisherDlqName"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "DataStack",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

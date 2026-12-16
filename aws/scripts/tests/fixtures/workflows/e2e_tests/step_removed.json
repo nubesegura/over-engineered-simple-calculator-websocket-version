@@ -1,0 +1,11 @@
+{
+  "description": "The docs job no longer runs the e2e tests",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "      # The tests use fakes for AWS and the network (no boto3 or websockets call); pytest comes from the dev set above.\n      - name: Pytest (offline tests of the authenticated e2e driver)\n        run: python -m pytest scripts/e2e/tests/test_auth_e2e.py -q\n",
+      "new": ""
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "description": "Unlimited retries",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherFunction",
+          "Properties",
+          "Events",
+          "CalculationsStream",
+          "Properties",
+          "MaximumRetryAttempts"
+        ],
+        "value": -1
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "An install inside bash -c",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "pip install -r aws/scripts/requirements-dev.txt",
+      "new": "bash -c \"pip install cfn-lint\""
+    }
+  ]
+}

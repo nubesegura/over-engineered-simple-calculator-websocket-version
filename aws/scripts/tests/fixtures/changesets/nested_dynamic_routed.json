@@ -1,0 +1,62 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Dynamic",
+        "LogicalResourceId": "ApiStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "ChangeSetId": "nested-ApiStack",
+        "Details": [
+          {
+            "Evaluation": "Static",
+            "Target": {
+              "Attribute": "Properties",
+              "Name": "Timeout",
+              "RequiresRecreation": "Never"
+            }
+          },
+          {
+            "Evaluation": "Dynamic",
+            "Target": {
+              "Attribute": "Properties",
+              "Name": "Timeout",
+              "RequiresRecreation": "Never"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "nested": {
+    "nested-ApiStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Modify",
+          "LogicalResourceId": "CalcFunction",
+          "ResourceType": "AWS::Lambda::Function",
+          "Replacement": "False",
+          "Details": [
+            {
+              "Evaluation": "Static",
+              "Target": {
+                "Attribute": "Properties",
+                "Name": "Timeout",
+                "RequiresRecreation": "Never"
+              }
+            },
+            {
+              "Evaluation": "Dynamic",
+              "Target": {
+                "Attribute": "Properties",
+                "Name": "Timeout",
+                "RequiresRecreation": "Never"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

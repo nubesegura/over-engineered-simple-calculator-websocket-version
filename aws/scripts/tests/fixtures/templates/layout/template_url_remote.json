@@ -1,0 +1,17 @@
+{
+  "description": "A remote template URL",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "TemplateURL"
+        ],
+        "value": "https://example.invalid/api.yaml"
+      }
+    ]
+  }
+}

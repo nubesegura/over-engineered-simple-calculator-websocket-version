@@ -1,0 +1,11 @@
+{
+  "description": "A scan job asks for an OIDC token",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/security-scan.yml",
+      "old": "    timeout-minutes: 10\n",
+      "new": "    timeout-minutes: 10\n    permissions:\n      id-token: write\n"
+    }
+  ]
+}

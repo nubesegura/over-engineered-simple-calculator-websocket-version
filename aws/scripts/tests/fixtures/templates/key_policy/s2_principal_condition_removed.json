@@ -1,0 +1,24 @@
+{
+  "description": "No principal limit",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WorkloadRolesUse"
+            }
+          },
+          "Condition",
+          "ArnLike"
+        ]
+      }
+    ]
+  }
+}

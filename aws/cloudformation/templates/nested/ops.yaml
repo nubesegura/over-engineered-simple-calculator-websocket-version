@@ -1,0 +1,282 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Operations layer: AppSync Events API with the ops namespace, its logging, the alerts topic
+  with its e-mail subscription and the alarm on the operations publisher dead-letter queue.
+
+Parameters:
+  EnvironmentType:
+    Type: String
+    Description: Environment type
+    AllowedValues: [dev, prod]
+
+  Context:
+    Type: String
+    Description: Workload context acronym
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  Workload:
+    Type: String
+    Description: Workload acronym inside the context
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  StrippedRegion:
+    Type: String
+    Description: Region without dashes, used in resource names (for example useast2)
+    AllowedPattern: ^[a-z]{2}[a-z0-9]{4,12}$
+
+  PermissionsBoundaryName:
+    Type: String
+    Description: Name of the permissions boundary policy attached to every role
+    AllowedPattern: ^[A-Za-z0-9+=,.@_-]{1,128}$
+
+  KmsKeyArn:
+    Type: String
+    Description: ARN of the environment key that encrypts the log group and the topic
+    AllowedPattern: ^arn:[a-z-]+:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$
+
+  LogRetentionDays:
+    Type: Number
+    Description: Retention of the log group in days
+    AllowedValues: [14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+
+  CognitoUserPoolId:
+    Type: String
+    Description: Id of the shared user pool that authenticates subscribers
+    AllowedPattern: ^[a-z]{2}-[a-z]+-[0-9]_[A-Za-z0-9]+$
+
+  AllowedClientIdRegex:
+    Type: String
+    Description: Anchored expression that matches exactly the two allowed app client ids
+    AllowedPattern: ^\^\([a-z0-9]{20,128}\|[a-z0-9]{20,128}\)\$$
+
+  OpsPublisherDlqName:
+    Type: String
+    Description: Name of the operations publisher dead-letter queue watched by the alarm
+
+  SupportEmail:
+    Type: String
+    Description: Recipient of the alerts subscription
+    NoEcho: true
+    AllowedPattern: ^[^@\s]+@[^@\s]+$
+
+Resources:
+  # Order: logs role (no policy) -> Events API -> log group named after the API -> role policy
+  # scoped to that one group -> namespace.
+  EventsLogsRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RoleName: !Sub "iamr-${StrippedRegion}-${Context}-${Workload}-events-logs-${EnvironmentType}"
+      Description: Lets the Events API write its own log group
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: appsync.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+
+  EventsApi:
+    Type: AWS::AppSync::Api
+    Properties:
+      Name: !Sub "appse-${StrippedRegion}-${Context}-${Workload}-ops-${EnvironmentType}"
+      EventConfig:
+        AuthProviders:
+          - AuthType: AMAZON_COGNITO_USER_POOLS
+            CognitoConfig:
+              UserPoolId: !Ref CognitoUserPoolId
+              AwsRegion: !Ref AWS::Region
+              AppIdClientRegex: !Ref AllowedClientIdRegex
+          - AuthType: AWS_IAM
+        ConnectionAuthModes:
+          - AuthType: AMAZON_COGNITO_USER_POOLS
+          - AuthType: AWS_IAM
+        DefaultPublishAuthModes:
+          - AuthType: AWS_IAM
+        DefaultSubscribeAuthModes:
+          - AuthType: AMAZON_COGNITO_USER_POOLS
+        LogConfig:
+          LogLevel: ERROR
+          CloudWatchLogsRoleArn: !GetAtt EventsLogsRole.Arn
+
+  # The name must stay /aws/appsync/apis/<api id>.
+  EventsLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/appsync/apis/${EventsApi.ApiId}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  EventsLogsRolePolicy:
+    Type: AWS::IAM::RolePolicy
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      PolicyName: !Sub "iamp-${StrippedRegion}-${Context}-${Workload}-events-logs-${EnvironmentType}"
+      RoleName: !Ref EventsLogsRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: WriteOwnLogGroup
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !GetAtt EventsLogGroup.Arn
+          - Sid: UseKeyThroughLogs
+            Effect: Allow
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: !Ref KmsKeyArn
+            Condition:
+              StringEquals:
+                "kms:ViaService": !Sub "logs.${AWS::Region}.amazonaws.com"
+
+  OpsNamespace:
+    Type: AWS::AppSync::ChannelNamespace
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    DependsOn: EventsLogsRolePolicy
+    Properties:
+      ApiId: !GetAtt EventsApi.ApiId
+      Name: ops
+      PublishAuthModes:
+        - AuthType: AWS_IAM
+      SubscribeAuthModes:
+        - AuthType: AMAZON_COGNITO_USER_POOLS
+      CodeHandlers: |
+        // Channel namespace "ops" - APPSYNC_JS event handlers of the AppSync Events API.
+        // Publishing is IAM only: onPublish refuses every Cognito identity and forwards events unchanged.
+        // Subscribing is Cognito only: an ID token (not an access token), a member of the "ops" group,
+        // on a channel inside the "ops" namespace. Anything missing is a refusal (fail closed).
+        // This file is copied inline into the ops nested template (CodeHandlers); CI checks both copies
+        // are identical. It holds no identifiers.
+        import { util } from '@aws-appsync/utils';
+
+        const NAMESPACE = '/ops';
+        const GROUP = 'ops';
+
+        export function onPublish(ctx) {
+          const identity = ctx.identity;
+          // IAM callers carry userArn; Cognito callers carry claims. Only a pure IAM identity may publish.
+          if (!identity || identity.claims || typeof identity.userArn !== 'string' || !identity.userArn) {
+            util.unauthorized();
+          }
+          return ctx.events;
+        }
+
+        export function onSubscribe(ctx) {
+          const identity = ctx.identity;
+          const claims = identity && identity.claims;
+          if (!claims || claims.token_use !== 'id') {
+            util.unauthorized();
+          }
+          // groups is absent when the token has no cognito:groups claim.
+          const groups = identity.groups;
+          if (!Array.isArray(groups) || !groups.includes(GROUP)) {
+            util.unauthorized();
+          }
+          const path = ctx.info && ctx.info.channel && ctx.info.channel.path;
+          if (typeof path !== 'string' || !(path === NAMESPACE || path.startsWith(NAMESPACE + '/'))) {
+            util.unauthorized();
+          }
+        }
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TopicName: !Sub "sns-${StrippedRegion}-${Context}-${Workload}-alerts-${EnvironmentType}"
+      KmsMasterKeyId: !Ref KmsKeyArn
+
+  AlertsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Topics:
+        - !Ref AlertsTopic
+      PolicyDocument:
+        Version: '2012-10-17'
+        Id: AlertsTopicPolicy
+        Statement:
+          - Sid: AllowCloudWatchAlarms
+            Effect: Allow
+            Principal:
+              Service: "cloudwatch.amazonaws.com"
+            Action: "sns:Publish"
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action:
+              - "sns:Publish"
+              - "sns:Subscribe"
+            Resource: !Ref AlertsTopic
+            Condition:
+              Bool:
+                "aws:SecureTransport": "false"
+
+  # A separate resource (not the topic's inline list) so it is deleted with the stack.
+  AlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref SupportEmail
+
+  OpsPublisherDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AlarmName: !Sub "alrm-${StrippedRegion}-${Context}-${Workload}-ops-publisher-dlq-${EnvironmentType}"
+      AlarmDescription: Messages are waiting in the operations publisher dead-letter queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !Ref OpsPublisherDlqName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlertsTopic
+      OKActions:
+        - !Ref AlertsTopic
+
+Outputs:
+  AlertsTopicArn:
+    Description: ARN of the alerts topic
+    Value: !Ref AlertsTopic
+
+  EventsHttpDomain:
+    Description: HTTP domain of the Events API
+    Value: !GetAtt EventsApi.Dns.Http
+
+  EventsRealtimeDomain:
+    Description: Real-time domain of the Events API
+    Value: !GetAtt EventsApi.Dns.Realtime
+
+  OpsNamespaceArn:
+    Description: ARN of the ops channel namespace
+    Value: !GetAtt OpsNamespace.ChannelNamespaceArn

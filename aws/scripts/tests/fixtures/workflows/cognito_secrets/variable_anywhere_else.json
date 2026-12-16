@@ -1,0 +1,11 @@
+{
+  "description": "A variable expression for a Cognito value in another workflow",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "      group: iac-dev",
+      "new": "      group: iac-dev-${{ vars.COGNITO_USER_POOL_ID }}"
+    }
+  ]
+}

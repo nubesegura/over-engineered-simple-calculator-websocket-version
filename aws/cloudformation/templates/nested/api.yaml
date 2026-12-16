@@ -1,0 +1,1144 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Application layer: the shared core layer, four functions with their roles, log groups and
+  alarms, the stream mapping of the operations publisher, the GraphQL API and the WebSocket API
+  (with the dev-only custom domain).
+
+Parameters:
+  EnvironmentType:
+    Type: String
+    Description: Environment type; also the name of the WebSocket stage
+    AllowedValues: [dev, prod]
+
+  Context:
+    Type: String
+    Description: Workload context acronym
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  Workload:
+    Type: String
+    Description: Workload acronym inside the context
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  StrippedRegion:
+    Type: String
+    Description: Region without dashes, used in resource names (for example useast2)
+    AllowedPattern: ^[a-z]{2}[a-z0-9]{4,12}$
+
+  PermissionsBoundaryName:
+    Type: String
+    Description: Name of the permissions boundary policy attached to every role
+    AllowedPattern: ^[A-Za-z0-9+=,.@_-]{1,128}$
+
+  KmsKeyArn:
+    Type: String
+    Description: ARN of the environment key that encrypts every log group
+    AllowedPattern: ^arn:[a-z-]+:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$
+
+  LogRetentionDays:
+    Type: Number
+    Description: Retention of every log group in days
+    AllowedValues: [14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+
+  EnableXRay:
+    Type: String
+    Description: Active tracing on the functions and the GraphQL API
+    AllowedValues: ["true", "false"]
+
+  AlarmTopicArn:
+    Type: String
+    Description: ARN of the alerts topic notified by the alarms
+    AllowedPattern: ^arn:[a-z-]+:sns:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]{1,256}$
+
+  CognitoUserPoolId:
+    Type: String
+    Description: Id of the shared user pool that authenticates every entry point
+    AllowedPattern: ^[a-z]{2}-[a-z]+-[0-9]_[A-Za-z0-9]+$
+
+  CognitoAppClientId:
+    Type: String
+    Description: App client id of the web page, one of the two accepted clients
+    AllowedPattern: ^[a-z0-9]{20,128}$
+
+  CognitoPublicAppClientId:
+    Type: String
+    Description: App client id of the public command-line client, the other accepted client
+    AllowedPattern: ^[a-z0-9]{20,128}$
+
+  AllowedClientIdRegex:
+    Type: String
+    Description: Anchored expression that matches exactly the two allowed app client ids (GraphQL API)
+    AllowedPattern: ^\^\([a-z0-9]{20,128}\|[a-z0-9]{20,128}\)\$$
+
+  AcceptQueryToken:
+    Type: String
+    Description: Accept the token as a query parameter on the WebSocket connection (dev only)
+    AllowedValues: ["true", "false"]
+
+  CalculationsTableName:
+    Type: String
+    Description: Name of the calculations table
+
+  CalculationsTableArn:
+    Type: String
+    Description: ARN of the calculations table
+    AllowedPattern: ^arn:[a-z-]+:dynamodb:[a-z0-9-]+:[0-9]{12}:table/[A-Za-z0-9_.-]{3,255}$
+
+  CalculationsStreamArn:
+    Type: String
+    Description: ARN of the calculations table stream
+    AllowedPattern: ^arn:[a-z-]+:dynamodb:[a-z0-9-]+:[0-9]{12}:table/[A-Za-z0-9_.-]{3,255}/stream/[A-Za-z0-9.:_-]+$
+
+  IdempotencyTableName:
+    Type: String
+    Description: Name of the idempotency table
+
+  IdempotencyTableArn:
+    Type: String
+    Description: ARN of the idempotency table
+    AllowedPattern: ^arn:[a-z-]+:dynamodb:[a-z0-9-]+:[0-9]{12}:table/[A-Za-z0-9_.-]{3,255}$
+
+  OpsPublisherDlqArn:
+    Type: String
+    Description: ARN of the dead-letter queue of the operations publisher
+    AllowedPattern: ^arn:[a-z-]+:sqs:[a-z0-9-]+:[0-9]{12}:[A-Za-z0-9_-]{1,80}$
+
+  EventsHttpDomain:
+    Type: String
+    Description: HTTP domain of the Events API
+    AllowedPattern: ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$
+
+  OpsNamespaceArn:
+    Type: String
+    Description: ARN of the ops channel namespace
+    AllowedPattern: ^arn:[a-z-]+:appsync:[a-z0-9-]+:[0-9]{12}:apis/[A-Za-z0-9]+/channelNamespace/ops$
+
+  WsThrottlingRateLimit:
+    Type: Number
+    Description: Steady-state requests per second of the WebSocket stage
+    MinValue: 1
+
+  WsThrottlingBurstLimit:
+    Type: Number
+    Description: Burst of requests of the WebSocket stage
+    MinValue: 1
+
+  ConnectThrottlingRateLimit:
+    Type: Number
+    Description: Steady-state connections per second allowed on the connect route
+    MinValue: 1
+
+  ConnectThrottlingBurstLimit:
+    Type: Number
+    Description: Burst of connections allowed on the connect route
+    MinValue: 1
+
+  EnableWsCustomDomain:
+    Type: String
+    Description: Create the custom domain, its mapping and the two contract parameters (dev only)
+    AllowedValues: ["true", "false"]
+
+  WsCertificateArn:
+    Type: String
+    Description: Regional certificate of the custom domain; empty unless the custom domain is on
+    Default: ''
+    AllowedPattern: ^(arn:[a-z-]+:acm:[a-z0-9-]+:[0-9]{12}:certificate/[0-9a-f-]{36})?$
+
+  WsDomainName:
+    Type: String
+    Description: Host name of the custom domain; empty unless the custom domain is on
+    Default: ''
+    AllowedPattern: ^$|^ws\.[a-z0-9]([a-z0-9.-]*[a-z0-9])?$
+
+Conditions:
+  IsTracingEnabled: !Equals [!Ref EnableXRay, "true"]
+  IsQueryTokenAccepted: !Equals [!Ref AcceptQueryToken, "true"]
+  UseCustomDomain: !Equals [!Ref EnableWsCustomDomain, "true"]
+
+Globals:
+  Function:
+    Runtime: python3.14
+    Architectures:
+      - arm64
+    MemorySize: 256
+    Timeout: 10
+    Handler: handler.lambda_handler
+    Tracing: !If [IsTracingEnabled, Active, PassThrough]
+
+Resources:
+  # ------------------------------------------------------------------ Layer
+  CoreLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: !Sub "lyr-${StrippedRegion}-${Context}-${Workload}-core-${EnvironmentType}"
+      Description: Calculation domain and use cases shared by the functions
+      ContentUri: ../../../.build/layers/core
+      CompatibleRuntimes:
+        - python3.14
+      CompatibleArchitectures:
+        - arm64
+      RetentionPolicy: Delete
+
+  # --------------------------------------------------------------- calculate
+  CalculateLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-calculate-${EnvironmentType}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  CalculateRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RoleName: !Sub "iamr-${StrippedRegion}-${Context}-${Workload}-calculate-${EnvironmentType}"
+      Description: Runtime role of the calculate function
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+      Policies:
+        - PolicyName: !Sub "iamp-${StrippedRegion}-${Context}-${Workload}-calculate-${EnvironmentType}"
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt CalculateLogGroup.Arn
+              - Sid: TraceWrites
+                Effect: Allow
+                Action:
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
+                Resource: "*" # X-Ray write actions cannot be limited to a resource
+              - Sid: CalculationsWrite
+                Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !Ref CalculationsTableArn
+              - Sid: IdempotencyRecords
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                Resource: !Ref IdempotencyTableArn
+              - Sid: UseKeyThroughTablesAndLogs
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:GenerateDataKey
+                Resource: !Ref KmsKeyArn
+                Condition:
+                  StringEquals:
+                    "kms:ViaService":
+                      - !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+                      - !Sub "logs.${AWS::Region}.amazonaws.com"
+
+  CalculateFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_116
+            comment: WS-CKV-SKIPS - Called synchronously by the GraphQL API, so a dead-letter queue has nothing to catch
+          - id: CKV_AWS_117
+            comment: WS-CKV-SKIPS - No private network resource to reach; the function calls only public AWS endpoints
+          - id: CKV_AWS_115
+            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; load is bounded upstream
+          - id: CKV_AWS_173
+            comment: WS-CKV-SKIPS - Environment variables hold table names only and use the service-managed key
+    Properties:
+      FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-calculate-${EnvironmentType}"
+      Description: Direct resolver of the calculate mutation
+      CodeUri: ../../../src/services/calculate/
+      Role: !GetAtt CalculateRole.Arn
+      Layers:
+        - !Ref CoreLayer
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref CalculateLogGroup
+      Environment:
+        Variables:
+          TABLE_CALCULATIONS: !Ref CalculationsTableName
+          TABLE_IDEMPOTENCY: !Ref IdempotencyTableName
+          POWERTOOLS_SERVICE_NAME: calculate
+          LOG_LEVEL: INFO
+
+  CalculateErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AlarmName: !Sub "alrm-${StrippedRegion}-${Context}-${Workload}-calculate-errors-${EnvironmentType}"
+      AlarmDescription: The calculate function reported errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref CalculateFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopicArn
+      OKActions:
+        - !Ref AlarmTopicArn
+
+  # --------------------------------------------------------------- authorizer
+  WsAuthorizerLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-authorizer-${EnvironmentType}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  WsAuthorizerRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RoleName: !Sub "iamr-${StrippedRegion}-${Context}-${Workload}-authorizer-${EnvironmentType}"
+      Description: Runtime role of the WebSocket authorizer function
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+      Policies:
+        - PolicyName: !Sub "iamp-${StrippedRegion}-${Context}-${Workload}-authorizer-${EnvironmentType}"
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt WsAuthorizerLogGroup.Arn
+              - Sid: TraceWrites
+                Effect: Allow
+                Action:
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
+                Resource: "*" # X-Ray write actions cannot be limited to a resource
+              - Sid: UseKeyThroughLogs
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:GenerateDataKey
+                Resource: !Ref KmsKeyArn
+                Condition:
+                  StringEquals:
+                    "kms:ViaService": !Sub "logs.${AWS::Region}.amazonaws.com"
+
+  WsAuthorizerFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_116
+            comment: WS-CKV-SKIPS - Called synchronously by the WebSocket API, so a dead-letter queue has nothing to catch
+          - id: CKV_AWS_117
+            comment: WS-CKV-SKIPS - The function must reach the public identity provider key endpoint; there is no private network
+          - id: CKV_AWS_115
+            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; connects are throttled on the stage
+          - id: CKV_AWS_173
+            comment: WS-CKV-SKIPS - Environment variables hold identifiers only and use the service-managed key
+    Properties:
+      FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-authorizer-${EnvironmentType}"
+      Description: Request authorizer of the WebSocket connect route
+      CodeUri: ../../../src/services/ws_authorizer/
+      MemorySize: 128
+      Timeout: 5
+      Role: !GetAtt WsAuthorizerRole.Arn
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref WsAuthorizerLogGroup
+      Environment:
+        Variables:
+          USER_POOL_ID: !Ref CognitoUserPoolId
+          ALLOWED_CLIENT_IDS: !Join [",", [!Ref CognitoAppClientId, !Ref CognitoPublicAppClientId]]
+          ACCEPT_QUERY_TOKEN: !If [IsQueryTokenAccepted, "true", !Ref "AWS::NoValue"]
+          POWERTOOLS_SERVICE_NAME: ws-authorizer
+          LOG_LEVEL: INFO
+
+  WsAuthorizerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AlarmName: !Sub "alrm-${StrippedRegion}-${Context}-${Workload}-authorizer-errors-${EnvironmentType}"
+      AlarmDescription: The WebSocket authorizer function reported errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref WsAuthorizerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopicArn
+      OKActions:
+        - !Ref AlarmTopicArn
+
+  # ----------------------------------------------------------------- handler
+  WsHandlerLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-handler-${EnvironmentType}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  WsHandlerRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RoleName: !Sub "iamr-${StrippedRegion}-${Context}-${Workload}-handler-${EnvironmentType}"
+      Description: Runtime role of the WebSocket handler function
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+      Policies:
+        - PolicyName: !Sub "iamp-${StrippedRegion}-${Context}-${Workload}-handler-${EnvironmentType}"
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt WsHandlerLogGroup.Arn
+              - Sid: TraceWrites
+                Effect: Allow
+                Action:
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
+                Resource: "*" # X-Ray write actions cannot be limited to a resource
+              - Sid: CalculationsWrite
+                Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !Ref CalculationsTableArn
+              - Sid: IdempotencyRecords
+                Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                Resource: !Ref IdempotencyTableArn
+              - Sid: PublishSessionEvents
+                Effect: Allow
+                Action: appsync:EventPublish
+                Resource: !Ref OpsNamespaceArn
+              - Sid: UseKeyThroughTablesAndLogs
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:GenerateDataKey
+                Resource: !Ref KmsKeyArn
+                Condition:
+                  StringEquals:
+                    "kms:ViaService":
+                      - !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+                      - !Sub "logs.${AWS::Region}.amazonaws.com"
+
+  WsHandlerFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_116
+            comment: WS-CKV-SKIPS - Called synchronously by the WebSocket API, so a dead-letter queue has nothing to catch
+          - id: CKV_AWS_117
+            comment: WS-CKV-SKIPS - No private network resource to reach; the function calls only public AWS endpoints
+          - id: CKV_AWS_115
+            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; load is bounded by the stage throttles
+          - id: CKV_AWS_173
+            comment: WS-CKV-SKIPS - Environment variables hold names and host names only and use the service-managed key
+    Properties:
+      FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-handler-${EnvironmentType}"
+      Description: Handler of the WebSocket routes
+      CodeUri: ../../../src/services/ws_handler/
+      Role: !GetAtt WsHandlerRole.Arn
+      Layers:
+        - !Ref CoreLayer
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref WsHandlerLogGroup
+      Environment:
+        Variables:
+          TABLE_CALCULATIONS: !Ref CalculationsTableName
+          TABLE_IDEMPOTENCY: !Ref IdempotencyTableName
+          EVENTS_HTTP_DOMAIN: !Ref EventsHttpDomain
+          POWERTOOLS_SERVICE_NAME: ws-handler
+          LOG_LEVEL: INFO
+
+  WsHandlerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AlarmName: !Sub "alrm-${StrippedRegion}-${Context}-${Workload}-handler-errors-${EnvironmentType}"
+      AlarmDescription: The WebSocket handler function reported errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref WsHandlerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopicArn
+      OKActions:
+        - !Ref AlarmTopicArn
+
+  # ------------------------------------------------------------ ops publisher
+  OpsPublisherLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-ops-publisher-${EnvironmentType}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  OpsPublisherRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RoleName: !Sub "iamr-${StrippedRegion}-${Context}-${Workload}-ops-publisher-${EnvironmentType}"
+      Description: Runtime role of the operations publisher function
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+      Policies:
+        - PolicyName: !Sub "iamp-${StrippedRegion}-${Context}-${Workload}-ops-publisher-${EnvironmentType}"
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt OpsPublisherLogGroup.Arn
+              - Sid: TraceWrites
+                Effect: Allow
+                Action:
+                  - xray:PutTraceSegments
+                  - xray:PutTelemetryRecords
+                Resource: "*" # X-Ray write actions cannot be limited to a resource
+              - Sid: ReadCalculationsStream
+                Effect: Allow
+                Action:
+                  - dynamodb:DescribeStream
+                  - dynamodb:GetRecords
+                  - dynamodb:GetShardIterator
+                  - dynamodb:ListStreams
+                Resource: !Ref CalculationsStreamArn
+              - Sid: PublishOperationEvents
+                Effect: Allow
+                Action: appsync:EventPublish
+                Resource: !Ref OpsNamespaceArn
+              - Sid: SendFailedBatches
+                Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Ref OpsPublisherDlqArn
+              - Sid: UseKeyThroughStreamQueueAndLogs
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:GenerateDataKey
+                Resource: !Ref KmsKeyArn
+                Condition:
+                  StringEquals:
+                    "kms:ViaService":
+                      - !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+                      - !Sub "sqs.${AWS::Region}.amazonaws.com"
+                      - !Sub "logs.${AWS::Region}.amazonaws.com"
+
+  OpsPublisherFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_116
+            comment: WS-CKV-SKIPS - No dead-letter queue on the function itself, because failed stream batches go to the on-failure destination of the stream mapping (LMB-10 met)
+          - id: CKV_AWS_117
+            comment: WS-CKV-SKIPS - No private network resource to reach; the function calls only the public Events endpoint
+          - id: CKV_AWS_115
+            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; concurrency follows the table shards
+          - id: CKV_AWS_173
+            comment: WS-CKV-SKIPS - Environment variables hold names and host names only and use the service-managed key
+    Properties:
+      FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-ops-publisher-${EnvironmentType}"
+      Description: Publishes stored calculations to the operations channels
+      CodeUri: ../../../src/services/ops_publisher/
+      Timeout: 30
+      Role: !GetAtt OpsPublisherRole.Arn
+      Layers:
+        - !Ref CoreLayer
+      LoggingConfig:
+        LogFormat: JSON
+        LogGroup: !Ref OpsPublisherLogGroup
+      Environment:
+        Variables:
+          TABLE_CALCULATIONS: !Ref CalculationsTableName
+          TABLE_IDEMPOTENCY: !Ref IdempotencyTableName
+          EVENTS_HTTP_DOMAIN: !Ref EventsHttpDomain
+          POWERTOOLS_SERVICE_NAME: ops-publisher
+          LOG_LEVEL: INFO
+      Events:
+        CalculationsStream:
+          Type: DynamoDB
+          Properties:
+            Stream: !Ref CalculationsStreamArn
+            StartingPosition: LATEST
+            BatchSize: 10
+            MaximumBatchingWindowInSeconds: 0
+            BisectBatchOnFunctionError: true
+            MaximumRetryAttempts: 3
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"eventName": ["INSERT"]}'
+            DestinationConfig:
+              OnFailure:
+                Type: SQS
+                Destination: !Ref OpsPublisherDlqArn
+
+  OpsPublisherErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AlarmName: !Sub "alrm-${StrippedRegion}-${Context}-${Workload}-ops-publisher-errors-${EnvironmentType}"
+      AlarmDescription: The operations publisher function reported errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref OpsPublisherFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopicArn
+      OKActions:
+        - !Ref AlarmTopicArn
+
+  # Throttling is the most likely failure while the account quota is low, and the Errors
+  # alarms do not count it. One alarm over the sum of the four functions.
+  ThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AlarmName: !Sub "alrm-${StrippedRegion}-${Context}-${Workload}-throttles-${EnvironmentType}"
+      AlarmDescription: At least one function invocation was throttled
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      Metrics:
+        - Id: calculate
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Throttles
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref CalculateFunction
+            Period: 300
+            Stat: Sum
+        - Id: authorizer
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Throttles
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref WsAuthorizerFunction
+            Period: 300
+            Stat: Sum
+        - Id: handler
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Throttles
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref WsHandlerFunction
+            Period: 300
+            Stat: Sum
+        - Id: publisher
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/Lambda
+              MetricName: Throttles
+              Dimensions:
+                - Name: FunctionName
+                  Value: !Ref OpsPublisherFunction
+            Period: 300
+            Stat: Sum
+        - Id: total
+          Label: Throttles of the four functions
+          ReturnData: true
+          Expression: FILL(calculate, 0) + FILL(authorizer, 0) + FILL(handler, 0) + FILL(publisher, 0)
+      AlarmActions:
+        - !Ref AlarmTopicArn
+      OKActions:
+        - !Ref AlarmTopicArn
+
+  # ------------------------------------------------------------------ GraphQL
+  # Order: logs role (no policy) -> API -> log group named after the API -> role policy
+  # scoped to that one group.
+  GraphQlLogsRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RoleName: !Sub "iamr-${StrippedRegion}-${Context}-${Workload}-gql-logs-${EnvironmentType}"
+      Description: Lets the GraphQL API write its own log group
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: appsync.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+
+  GraphQlDataSourceRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      RoleName: !Sub "iamr-${StrippedRegion}-${Context}-${Workload}-gql-ds-${EnvironmentType}"
+      Description: Lets the GraphQL API query the calculations table and invoke the calculate function
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: appsync.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+      Policies:
+        - PolicyName: !Sub "iamp-${StrippedRegion}-${Context}-${Workload}-gql-ds-${EnvironmentType}"
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: HistoryQuery
+                Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Ref CalculationsTableArn
+              - Sid: InvokeCalculate
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt CalculateFunction.Arn
+              - Sid: UseKeyThroughTables
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: !Ref KmsKeyArn
+                Condition:
+                  StringEquals:
+                    "kms:ViaService": !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+
+  GraphQlApi:
+    Type: AWS::AppSync::GraphQLApi
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV2_AWS_33
+            comment: APPSYNC-WAF - A web ACL cannot be created here; the account-level regional web ACL is not available yet
+    Properties:
+      Name: !Sub "gql-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+      AuthenticationType: AMAZON_COGNITO_USER_POOLS
+      UserPoolConfig:
+        UserPoolId: !Ref CognitoUserPoolId
+        AwsRegion: !Ref AWS::Region
+        DefaultAction: ALLOW
+        AppIdClientRegex: !Ref AllowedClientIdRegex
+      XrayEnabled: !If [IsTracingEnabled, true, false]
+      IntrospectionConfig: DISABLED
+      QueryDepthLimit: 5
+      ResolverCountLimit: 10
+      LogConfig:
+        CloudWatchLogsRoleArn: !GetAtt GraphQlLogsRole.Arn
+        FieldLogLevel: ERROR
+        ExcludeVerboseContent: true
+
+  # The name must stay /aws/appsync/apis/<api id>.
+  GraphQlLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/appsync/apis/${GraphQlApi.ApiId}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  GraphQlLogsRolePolicy:
+    Type: AWS::IAM::RolePolicy
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      PolicyName: !Sub "iamp-${StrippedRegion}-${Context}-${Workload}-gql-logs-${EnvironmentType}"
+      RoleName: !Ref GraphQlLogsRole
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: WriteOwnLogGroup
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !GetAtt GraphQlLogGroup.Arn
+          - Sid: UseKeyThroughLogs
+            Effect: Allow
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: !Ref KmsKeyArn
+            Condition:
+              StringEquals:
+                "kms:ViaService": !Sub "logs.${AWS::Region}.amazonaws.com"
+
+  GraphQlSchema:
+    Type: AWS::AppSync::GraphQLSchema
+    Properties:
+      ApiId: !GetAtt GraphQlApi.ApiId
+      DefinitionS3Location: ../../../src/graphql/schema.graphql
+
+  # Data source names cannot contain hyphens, so they do not follow the name pattern.
+  CalculationsDataSource:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      ApiId: !GetAtt GraphQlApi.ApiId
+      Name: ds_calculations
+      Type: AMAZON_DYNAMODB
+      ServiceRoleArn: !GetAtt GraphQlDataSourceRole.Arn
+      DynamoDBConfig:
+        TableName: !Ref CalculationsTableName
+        AwsRegion: !Ref AWS::Region
+
+  CalculateDataSource:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      ApiId: !GetAtt GraphQlApi.ApiId
+      Name: ds_calculate
+      Type: AWS_LAMBDA
+      ServiceRoleArn: !GetAtt GraphQlDataSourceRole.Arn
+      LambdaConfig:
+        LambdaFunctionArn: !GetAtt CalculateFunction.Arn
+
+  HistoryResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: GraphQlSchema
+    Properties:
+      ApiId: !GetAtt GraphQlApi.ApiId
+      TypeName: Query
+      FieldName: history
+      DataSourceName: !GetAtt CalculationsDataSource.Name
+      Kind: UNIT
+      Runtime:
+        Name: APPSYNC_JS
+        RuntimeVersion: 1.0.0
+      CodeS3Location: ../../../src/graphql/resolvers/history.js
+
+  # Direct Lambda resolver: no mapping templates.
+  CalculateResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: GraphQlSchema
+    Properties:
+      ApiId: !GetAtt GraphQlApi.ApiId
+      TypeName: Mutation
+      FieldName: calculate
+      DataSourceName: !GetAtt CalculateDataSource.Name
+
+  # ---------------------------------------------------------------- WebSocket
+  WebSocketApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "apig-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+      Description: User sessions of the calculator over WebSocket
+      ProtocolType: WEBSOCKET
+      RouteSelectionExpression: $request.body.action
+
+  WsAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref WebSocketApi
+      Name: !Sub "apiga-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+      AuthorizerType: REQUEST
+      AuthorizerUri: !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsAuthorizerFunction.Arn}/invocations"
+      # With the query token accepted (dev) the identity source is omitted: with two sources
+      # API Gateway calls the authorizer only when all are present. The function then reads
+      # the header first and the query parameter second.
+      IdentitySource: !If [IsQueryTokenAccepted, !Ref "AWS::NoValue", ["route.request.header.Authorization"]]
+
+  WsHandlerIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref WebSocketApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsHandlerFunction.Arn}/invocations"
+
+  ConnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $connect
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref WsAuthorizer
+      Target: !Sub "integrations/${WsHandlerIntegration}"
+
+  DisconnectRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $disconnect
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${WsHandlerIntegration}"
+
+  CalculateRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: calculate
+      AuthorizationType: NONE
+      RouteResponseSelectionExpression: $default
+      Target: !Sub "integrations/${WsHandlerIntegration}"
+
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteKey: $default
+      AuthorizationType: NONE
+      RouteResponseSelectionExpression: $default
+      Target: !Sub "integrations/${WsHandlerIntegration}"
+
+  CalculateRouteResponse:
+    Type: AWS::ApiGatewayV2::RouteResponse
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteId: !Ref CalculateRoute
+      RouteResponseKey: $default
+
+  DefaultRouteResponse:
+    Type: AWS::ApiGatewayV2::RouteResponse
+    Properties:
+      ApiId: !Ref WebSocketApi
+      RouteId: !Ref DefaultRoute
+      RouteResponseKey: $default
+
+  WebSocketAccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/apigateway/apig-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  # Execution logs are written to /aws/apigateway/<api id>/<stage name>; the group is created
+  # here so it has the key and the retention. The stage name is the environment type.
+  WebSocketExecutionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/apigateway/${WebSocketApi}/${EnvironmentType}"
+      KmsKeyId: !Ref KmsKeyArn
+      RetentionInDays: !Ref LogRetentionDays
+
+  WebSocketStage:
+    Type: AWS::ApiGatewayV2::Stage
+    # Automatic deployment needs the routes to exist before the stage is created.
+    DependsOn:
+      - ConnectRoute
+      - DisconnectRoute
+      - CalculateRoute
+      - DefaultRoute
+      - CalculateRouteResponse
+      - DefaultRouteResponse
+      - WebSocketExecutionLogGroup
+    Properties:
+      ApiId: !Ref WebSocketApi
+      StageName: !Ref EnvironmentType
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref WsThrottlingRateLimit
+        ThrottlingBurstLimit: !Ref WsThrottlingBurstLimit
+        LoggingLevel: ERROR
+        DataTraceEnabled: false
+      # The connect route has its own lower limit; it is shared by all callers, so a flood
+      # also refuses legitimate connections for its duration (cost cap over availability).
+      RouteSettings:
+        $connect:
+          ThrottlingRateLimit: !Ref ConnectThrottlingRateLimit
+          ThrottlingBurstLimit: !Ref ConnectThrottlingBurstLimit
+          LoggingLevel: ERROR
+          DataTraceEnabled: false
+      AccessLogSettings:
+        DestinationArn: !GetAtt WebSocketAccessLogGroup.Arn
+        # No header, query string, address, token or full user id: the user is shown by the
+        # 8-character prefix of the identifier only.
+        Format: '{"requestId":"$context.requestId","requestTimeEpoch":"$context.requestTimeEpoch","connectionId":"$context.connectionId","eventType":"$context.eventType","routeKey":"$context.routeKey","status":"$context.status","integrationLatency":"$context.integrationLatency","authorizeStatus":"$context.authorize.status","subPrefix":"$context.authorizer.subPrefix"}'
+
+  WsAuthorizerInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref WsAuthorizerFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/authorizers/${WsAuthorizer}"
+
+  WsHandlerInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref WsHandlerFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/*"
+
+  # ------------------------------------------------- Dev custom domain (optional)
+  # The certificate, the DNS alias and the expiry alarms belong to another repository; this
+  # stack only publishes the regional target for it to read.
+  WsDomainNameResource:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: UseCustomDomain
+    # The certificate parameter is empty (and unused) unless the custom domain is on.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W1030
+    Properties:
+      DomainName: !Ref WsDomainName
+      DomainNameConfigurations:
+        - CertificateArn: !Ref WsCertificateArn
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  # No mapping key: the address has no stage segment.
+  WsApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: UseCustomDomain
+    # The domain name is empty (and unused) unless the custom domain is on.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks:
+            - W1030
+    Properties:
+      DomainName: !Ref WsDomainNameResource
+      ApiId: !Ref WebSocketApi
+      Stage: !Ref WebSocketStage
+
+  WsDnsNameParameter:
+    Type: AWS::SSM::Parameter
+    Condition: UseCustomDomain
+    Properties:
+      Name: !Sub "/${Context}/${EnvironmentType}/api-backends/${Workload}/dns-name"
+      Description: Regional target of the WebSocket custom domain
+      Type: String
+      Tier: Standard
+      Value: !GetAtt WsDomainNameResource.RegionalDomainName
+
+  WsHostedZoneIdParameter:
+    Type: AWS::SSM::Parameter
+    Condition: UseCustomDomain
+    Properties:
+      Name: !Sub "/${Context}/${EnvironmentType}/api-backends/${Workload}/hosted-zone-id"
+      Description: Hosted zone of the regional target of the WebSocket custom domain
+      Type: String
+      Tier: Standard
+      Value: !GetAtt WsDomainNameResource.RegionalHostedZoneId
+
+Outputs:
+  GraphQlUrl:
+    Description: GraphQL endpoint
+    Value: !GetAtt GraphQlApi.GraphQLUrl
+
+  WebSocketUrl:
+    Description: WebSocket endpoint of the user sessions
+    Value: !Sub "wss://${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${WebSocketStage}"

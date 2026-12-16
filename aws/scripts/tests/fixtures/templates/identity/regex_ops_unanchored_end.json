@@ -1,0 +1,33 @@
+{
+  "description": "The ops expression loses the end anchor",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsStack",
+          "Properties",
+          "Parameters",
+          "AllowedClientIdRegex"
+        ],
+        "value": {
+          "Fn::Join": [
+            "",
+            [
+              "^(",
+              {
+                "Ref": "CognitoAppClientId"
+              },
+              "|",
+              {
+                "Ref": "CognitoPublicAppClientId"
+              },
+              ")"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "deploy.yml does not tell the action whether SUPPORT_EMAIL is set",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "          support-email-set: ${{ secrets.SUPPORT_EMAIL != '' }}\n",
+      "new": ""
+    }
+  ]
+}

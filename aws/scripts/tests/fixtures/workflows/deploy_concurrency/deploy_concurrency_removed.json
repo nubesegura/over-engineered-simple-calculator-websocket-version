@@ -1,0 +1,11 @@
+{
+  "description": "deploy.yml has no concurrency",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "    concurrency:\n      group: iac-${{ inputs.environment }}\n      cancel-in-progress: false\n",
+      "new": ""
+    }
+  ]
+}

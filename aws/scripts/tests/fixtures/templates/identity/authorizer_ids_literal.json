@@ -1,0 +1,19 @@
+{
+  "description": "A literal list of ids",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "ALLOWED_CLIENT_IDS"
+        ],
+        "value": "a,b"
+      }
+    ]
+  }
+}

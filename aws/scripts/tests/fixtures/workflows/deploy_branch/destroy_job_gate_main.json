@@ -1,0 +1,11 @@
+{
+  "description": "Destroy job gate is main",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "    if: github.ref == 'refs/heads/develop'",
+      "new": "    if: github.ref == 'refs/heads/main'"
+    }
+  ]
+}

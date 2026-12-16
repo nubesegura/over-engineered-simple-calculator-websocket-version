@@ -1,0 +1,17 @@
+{
+  "description": "A literal deletion window",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "PendingWindowInDays"
+        ],
+        "value": 30
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The leftover check runs after a plan",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "        if: ${{ inputs.mode == 'destroy' }}\n",
+      "new": ""
+    }
+  ]
+}

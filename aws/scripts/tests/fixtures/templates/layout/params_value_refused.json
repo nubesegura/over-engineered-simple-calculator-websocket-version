@@ -1,0 +1,15 @@
+{
+  "description": "Prod retention outside the allowed values",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "LogRetentionDays"
+        ],
+        "value": "17"
+      }
+    ]
+  }
+}

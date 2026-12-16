@@ -1,0 +1,11 @@
+{
+  "description": "The deploy group differs from the destroy group",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "group: iac-${{ inputs.environment }}",
+      "new": "group: deploy-${{ inputs.environment }}"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Rotation switched off",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "EnableKeyRotation"
+        ],
+        "value": false
+      }
+    ]
+  }
+}

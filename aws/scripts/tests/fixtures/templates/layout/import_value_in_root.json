@@ -1,0 +1,18 @@
+{
+  "description": "The root imports a value",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Outputs",
+          "Region",
+          "Value"
+        ],
+        "value": {
+          "Fn::ImportValue": "shared-region"
+        }
+      }
+    ]
+  }
+}

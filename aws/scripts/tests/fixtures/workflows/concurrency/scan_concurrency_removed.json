@@ -1,0 +1,11 @@
+{
+  "description": "The scan workflow has no concurrency",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/security-scan.yml",
+      "old": "concurrency:\n  group: security-scan-${{ github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n",
+      "new": ""
+    }
+  ]
+}

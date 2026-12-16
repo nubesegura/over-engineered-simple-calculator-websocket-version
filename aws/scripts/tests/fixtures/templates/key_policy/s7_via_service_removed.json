@@ -1,0 +1,26 @@
+{
+  "description": "Logs role statement without the service limit",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "ApiGatewayAccountLogsRole"
+            }
+          },
+          "Fn::If",
+          1,
+          "Condition",
+          "StringEquals"
+        ]
+      }
+    ]
+  }
+}

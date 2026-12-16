@@ -1,0 +1,19 @@
+{
+  "description": "A managed policy attached",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerRole",
+          "Properties",
+          "ManagedPolicyArns"
+        ],
+        "value": [
+          "arn:aws:iam::aws:policy/ReadOnlyAccess"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The dev ci job gate is inverted",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "before CI).\n    if: \"(github.event_name == 'workflow_dispatch' ||",
+      "new": "before CI).\n    if: \"(github.event_name != 'workflow_dispatch' ||"
+    }
+  ]
+}

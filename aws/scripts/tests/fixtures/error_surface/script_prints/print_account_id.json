@@ -1,0 +1,11 @@
+{
+  "description": "print account id",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/cfn_destroy.py",
+      "old": "stream.write(f\"{line}\\n\")",
+      "new": "print(account_id)"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+line-length = 100
+
+[lint]
+select = ["E", "F", "W", "I", "N", "B", "S", "UP", "SIM"]
+# E501: ruff format wraps the code at 100 columns; the long lines left are docstring and comment prose,
+# which this directory keeps unwrapped (the check was never enforced here).
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# The exception classes name an outcome of the run (Refused, MissingOutputs, ...), not an error of the
+# program; tests and docs refer to them by these names.
+"{auth_e2e_aws,auth_e2e_checks,auth_e2e_net,e2e_log,ws_shared_smoke}.py" = ["N818"]
+# https_post accepts only https:// URLs (checked on its first lines) and talks to the stack's own endpoints.
+"auth_e2e_net.py" = ["S310"]
+# random only paces the simulated typing (a pause between keystrokes), never anything secret.
+"cli_driver.py" = ["S311"]
+# The recorder runs fixed argument lists (no shell) and resolves the tool from PATH.
+"recorder.py" = ["S603"]
+# PASSWORD_VARIABLE is the name of an environment variable, not a password.
+"ws_shared_smoke.py" = ["S105"]
+"tests/**" = [
+    "S101",  # pytest uses plain asserts
+    "S105",  # fake tokens in fixtures
+    "S106",
+    "N803",  # fake clients mirror the boto3 keyword names (StackName, Bucket, ...)
+]

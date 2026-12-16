@@ -1,0 +1,15 @@
+{
+  "description": "Dev domain on without a certificate",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "WsCertificateArn"
+        ],
+        "value": ""
+      }
+    ]
+  }
+}

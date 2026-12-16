@@ -1,0 +1,15 @@
+{
+  "description": "No schema dependency",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "CalculateResolver",
+          "DependsOn"
+        ]
+      }
+    ]
+  }
+}

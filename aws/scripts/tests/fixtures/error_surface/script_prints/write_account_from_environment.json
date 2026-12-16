@@ -1,0 +1,11 @@
+{
+  "description": "write account from environment",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/cfn_build.py",
+      "old": "sys.stdout.write(\"layer built\\n\")",
+      "new": "sys.stdout.write(f\"layer built {os.environ['AWS_ACCOUNT_ID']}\\n\")"
+    }
+  ]
+}

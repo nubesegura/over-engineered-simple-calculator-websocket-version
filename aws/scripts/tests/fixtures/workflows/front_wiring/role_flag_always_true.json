@@ -1,0 +1,11 @@
+{
+  "description": "ROLE_ARN_SET is constant",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "ROLE_ARN_SET: ${{ inputs.role-arn != '' }}",
+      "new": "ROLE_ARN_SET: ${{ 'true' }}"
+    }
+  ]
+}

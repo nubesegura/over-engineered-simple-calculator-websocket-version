@@ -1,0 +1,11 @@
+{
+  "description": "empty value not detected",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "if not value]",
+      "new": "if value is None]"
+    }
+  ]
+}

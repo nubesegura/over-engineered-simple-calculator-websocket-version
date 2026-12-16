@@ -1,0 +1,11 @@
+{
+  "description": "The destroy job gains a write scope",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "      contents: read # Required for actions/checkout\n",
+      "new": "      contents: read # Required for actions/checkout\n      pull-requests: write\n"
+    }
+  ]
+}

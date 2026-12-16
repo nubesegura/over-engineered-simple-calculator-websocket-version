@@ -1,0 +1,18 @@
+{
+  "description": "A root parameter without default that no file and no deploy-time value supplies",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "Orphan"
+        ],
+        "value": {
+          "Type": "String",
+          "Description": "No source"
+        }
+      }
+    ]
+  }
+}

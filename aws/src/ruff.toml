@@ -1,0 +1,13 @@
+target-version = "py314"
+line-length = 120
+src = ["calc_core/src", "services/calculate"]
+extend-exclude = [".aws-sam"]
+
+[lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "S", "C4", "PT", "RUF"]
+# calc_core is also imported by the CLI (requires-python >=3.11), where deferred annotations do not exist:
+# quoted forward references must stay quoted although the Lambda runtime is 3.14.
+ignore = ["UP037"]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S101"]

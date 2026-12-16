@@ -1,0 +1,17 @@
+{
+  "description": "Introspection enabled",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlApi",
+          "Properties",
+          "IntrospectionConfig"
+        ],
+        "value": "ENABLED"
+      }
+    ]
+  }
+}

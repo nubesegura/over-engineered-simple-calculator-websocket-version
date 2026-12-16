@@ -1,0 +1,16 @@
+{
+  "description": "Retained key on replacement",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "UpdateReplacePolicy"
+        ],
+        "value": "Retain"
+      }
+    ]
+  }
+}

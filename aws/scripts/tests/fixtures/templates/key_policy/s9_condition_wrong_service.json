@@ -1,0 +1,28 @@
+{
+  "description": "The exempt service is SQS",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyGrantsOutsideDynamoDb"
+            }
+          },
+          "Condition",
+          "StringNotEqualsIfExists",
+          "kms:ViaService"
+        ],
+        "value": {
+          "Fn::Sub": "sqs.${AWS::Region}.amazonaws.com"
+        }
+      }
+    ]
+  }
+}

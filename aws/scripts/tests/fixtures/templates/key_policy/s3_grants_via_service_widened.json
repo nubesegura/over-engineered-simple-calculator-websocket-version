@@ -1,0 +1,33 @@
+{
+  "description": "The deploy role may grant through SQS too",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DeployRoleGrants"
+            }
+          },
+          "Condition",
+          "StringEquals",
+          "kms:ViaService"
+        ],
+        "value": [
+          {
+            "Fn::Sub": "dynamodb.${AWS::Region}.amazonaws.com"
+          },
+          {
+            "Fn::Sub": "sqs.${AWS::Region}.amazonaws.com"
+          }
+        ]
+      }
+    ]
+  }
+}

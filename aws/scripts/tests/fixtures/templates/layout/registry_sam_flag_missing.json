@@ -1,0 +1,15 @@
+{
+  "description": "The registry does not mark the api stack as SAM",
+  "patches": {
+    "stacks": [
+      {
+        "op": "delete",
+        "path": [
+          "nestedStacks",
+          3,
+          "sam"
+        ]
+      }
+    ]
+  }
+}

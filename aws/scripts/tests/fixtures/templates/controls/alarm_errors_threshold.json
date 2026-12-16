@@ -1,0 +1,17 @@
+{
+  "description": "Errors threshold five",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsHandlerErrorsAlarm",
+          "Properties",
+          "Threshold"
+        ],
+        "value": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Add",
+        "LogicalResourceId": "SecurityStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "ChangeSetId": "nested-SecurityStack"
+      }
+    },
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Add",
+        "LogicalResourceId": "DataStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "ChangeSetId": "nested-DataStack"
+      }
+    },
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Add",
+        "LogicalResourceId": "ApiStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "ChangeSetId": "nested-ApiStack"
+      }
+    },
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Add",
+        "LogicalResourceId": "OpsStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "ChangeSetId": "nested-OpsStack"
+      }
+    }
+  ],
+  "nested": {
+    "nested-SecurityStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Add",
+          "LogicalResourceId": "Key",
+          "ResourceType": "AWS::KMS::Key"
+        }
+      }
+    ],
+    "nested-DataStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Add",
+          "LogicalResourceId": "HistoryTable",
+          "ResourceType": "AWS::DynamoDB::Table"
+        }
+      }
+    ],
+    "nested-ApiStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Add",
+          "LogicalResourceId": "CoreLayer0123456789",
+          "ResourceType": "AWS::Lambda::LayerVersion"
+        }
+      },
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Add",
+          "LogicalResourceId": "CalcFunction",
+          "ResourceType": "AWS::Lambda::Function"
+        }
+      }
+    ],
+    "nested-OpsStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Add",
+          "LogicalResourceId": "AlertsEmailSubscription",
+          "ResourceType": "AWS::SNS::Subscription"
+        }
+      }
+    ]
+  }
+}

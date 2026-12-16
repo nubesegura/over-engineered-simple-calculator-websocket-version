@@ -1,0 +1,19 @@
+{
+  "description": "The address in an output",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Outputs",
+          "Echo"
+        ],
+        "value": {
+          "Value": {
+            "Ref": "SupportEmail"
+          }
+        }
+      }
+    ]
+  }
+}

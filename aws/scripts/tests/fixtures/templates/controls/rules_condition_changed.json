@@ -1,0 +1,23 @@
+{
+  "description": "Condition changed",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Rules",
+          "ProdInvariants",
+          "RuleCondition"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "EnvironmentType"
+            },
+            "staging"
+          ]
+        }
+      }
+    ]
+  }
+}

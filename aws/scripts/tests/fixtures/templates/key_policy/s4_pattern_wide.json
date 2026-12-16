@@ -1,0 +1,29 @@
+{
+  "description": "A catch-all log group pattern",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "OperatorLogRead"
+            }
+          },
+          "Condition",
+          "ArnLike",
+          "kms:EncryptionContext:aws:logs:arn",
+          3
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*"
+        }
+      }
+    ]
+  }
+}

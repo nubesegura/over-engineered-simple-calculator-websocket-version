@@ -1,0 +1,14 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Import",
+        "LogicalResourceId": "ApiStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "ChangeSetId": "nested-ApiStack"
+      }
+    }
+  ],
+  "nested": {}
+}

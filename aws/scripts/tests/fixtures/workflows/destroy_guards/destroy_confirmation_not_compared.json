@@ -1,0 +1,11 @@
+{
+  "description": "The destroy asks for any text",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "[ \"$CONFIRM\" != \"$REPO_NAME\" ]",
+      "new": "[ -z \"$CONFIRM\" ]"
+    }
+  ]
+}

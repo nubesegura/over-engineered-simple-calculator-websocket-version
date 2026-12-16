@@ -1,0 +1,11 @@
+{
+  "description": "annotate bucket",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "        masker.annotate(\"error\", str(error))\n        return 1\n    if args.deploy",
+      "new": "        masker.annotate(\"error\", values.artifacts_bucket)\n        return 1\n    if args.deploy"
+    }
+  ]
+}

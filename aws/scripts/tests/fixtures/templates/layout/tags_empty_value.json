@@ -1,0 +1,15 @@
+{
+  "description": "An empty owner tag",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Tags",
+          "team-owner"
+        ],
+        "value": ""
+      }
+    ]
+  }
+}

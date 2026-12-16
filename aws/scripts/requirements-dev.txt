@@ -1,0 +1,20 @@
+# Test and lint tooling of aws/scripts. The runtime set (boto3, PyYAML and their transitives) comes from
+# requirements.txt; the types-PyYAML stubs and the tooling transitives are pinned here (uv pip compile, Python 3.14,
+# Linux); regenerate it together with the top-level versions. mypy, pytest, pytest-cov and ruff keep the versions of
+# aws/src/requirements-dev.txt so every job formats and checks the same way.
+-r requirements.txt
+ast-serialize==0.13.1
+coverage==7.18.0
+iniconfig==2.3.1
+librt==0.17.0
+mypy-extensions==1.2.0
+mypy==2.4.0
+packaging==26.4
+pathspec==1.1.1
+pluggy==1.7.0
+pygments==2.21.0
+pytest-cov==7.1.0
+pytest==9.1.1
+ruff==0.16.10
+types-PyYAML==6.0.12.20261206
+typing-extensions==4.16.0

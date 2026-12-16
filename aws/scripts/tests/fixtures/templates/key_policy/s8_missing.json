@@ -1,0 +1,22 @@
+{
+  "description": "Direct grants no longer denied",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyDirectGrants"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

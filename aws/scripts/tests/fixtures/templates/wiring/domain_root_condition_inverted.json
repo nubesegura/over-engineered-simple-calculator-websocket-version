@@ -1,0 +1,22 @@
+{
+  "description": "Inverted condition in the root",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Conditions",
+          "UseCustomDomain"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "EnableWsCustomDomain"
+            },
+            "false"
+          ]
+        }
+      }
+    ]
+  }
+}

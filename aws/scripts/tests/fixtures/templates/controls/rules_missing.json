@@ -1,0 +1,14 @@
+{
+  "description": "A rule removed",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "CustomDomainNeedsBoth"
+        ]
+      }
+    ]
+  }
+}

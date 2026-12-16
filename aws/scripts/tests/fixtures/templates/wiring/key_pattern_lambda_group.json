@@ -1,0 +1,29 @@
+{
+  "description": "The lambda pattern covers another prefix",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "CloudWatchLogsService"
+            }
+          },
+          "Condition",
+          "ArnLike",
+          "kms:EncryptionContext:aws:logs:arn",
+          0
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-calc*-${EnvironmentType}"
+        }
+      }
+    ]
+  }
+}

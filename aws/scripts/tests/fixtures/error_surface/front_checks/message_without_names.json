@@ -1,0 +1,11 @@
+{
+  "description": "message without names",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "{', '.join(missing)}",
+      "new": "{len(missing)}"
+    }
+  ]
+}

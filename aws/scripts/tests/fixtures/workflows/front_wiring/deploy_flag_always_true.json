@@ -1,0 +1,11 @@
+{
+  "description": "deploy.yml sends a constant flag",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "support-email-set: ${{ secrets.SUPPORT_EMAIL != '' }}",
+      "new": "support-email-set: 'true'"
+    }
+  ]
+}

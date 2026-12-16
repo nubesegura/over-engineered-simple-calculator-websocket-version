@@ -1,0 +1,11 @@
+{
+  "description": "The prod ci job reads the dev variable",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "before CI).\n    if: \"(github.event_name == 'workflow_dispatch' || (vars.RUN_CI_ON_GITHUB != 'false' && vars.DEPLOY_PROD_ON_PUSH",
+      "new": "before CI).\n    if: \"(github.event_name == 'workflow_dispatch' || (vars.RUN_CI_ON_GITHUB != 'false' && vars.DEPLOY_ON_PUSH"
+    }
+  ]
+}

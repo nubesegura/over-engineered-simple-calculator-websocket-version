@@ -1,0 +1,11 @@
+{
+  "description": "Destroy defaults to destroy",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "        default: plan\n",
+      "new": "        default: destroy\n"
+    }
+  ]
+}

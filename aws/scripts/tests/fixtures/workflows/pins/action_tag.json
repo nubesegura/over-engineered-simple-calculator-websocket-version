@@ -1,0 +1,11 @@
+{
+  "description": "A reference by tag",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7",
+      "new": "actions/checkout@v7"
+    }
+  ]
+}

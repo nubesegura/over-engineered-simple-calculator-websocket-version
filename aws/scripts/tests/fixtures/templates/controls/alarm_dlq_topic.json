@@ -1,0 +1,17 @@
+{
+  "description": "DLQ alarm without a receiver",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherDlqAlarm",
+          "Properties",
+          "AlarmActions"
+        ],
+        "value": []
+      }
+    ]
+  }
+}

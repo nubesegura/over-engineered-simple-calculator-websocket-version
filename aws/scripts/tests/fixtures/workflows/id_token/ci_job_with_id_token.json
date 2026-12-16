@@ -1,0 +1,11 @@
+{
+  "description": "A CI job asks for an OIDC token",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "    timeout-minutes: 15\n    defaults:",
+      "new": "    timeout-minutes: 15\n    permissions:\n      id-token: write\n    defaults:"
+    }
+  ]
+}

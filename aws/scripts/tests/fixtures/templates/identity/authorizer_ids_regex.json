@@ -1,0 +1,34 @@
+{
+  "description": "The authorizer gets an expression instead of the two ids",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "ALLOWED_CLIENT_IDS"
+        ],
+        "value": {
+          "Fn::Join": [
+            "",
+            [
+              "^(",
+              {
+                "Ref": "CognitoAppClientId"
+              },
+              "|",
+              {
+                "Ref": "CognitoPublicAppClientId"
+              },
+              ")$"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

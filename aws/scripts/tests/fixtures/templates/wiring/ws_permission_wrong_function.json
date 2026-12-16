@@ -1,0 +1,19 @@
+{
+  "description": "Handler permission on the authorizer",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsHandlerInvokePermission",
+          "Properties",
+          "FunctionName"
+        ],
+        "value": {
+          "Ref": "WsAuthorizerFunction"
+        }
+      }
+    ]
+  }
+}

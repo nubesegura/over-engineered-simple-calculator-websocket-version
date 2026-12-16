@@ -1,0 +1,18 @@
+{
+  "description": "The old identity mode switch comes back as a root parameter",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "CognitoMode"
+        ],
+        "value": {
+          "Type": "String",
+          "Default": "create"
+        }
+      }
+    ]
+  }
+}

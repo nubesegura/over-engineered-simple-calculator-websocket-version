@@ -1,0 +1,11 @@
+{
+  "description": "The destroy runs from main",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "[ \"$GITHUB_REF\" != \"refs/heads/develop\" ]",
+      "new": "[ \"$GITHUB_REF\" != \"refs/heads/main\" ]"
+    }
+  ]
+}

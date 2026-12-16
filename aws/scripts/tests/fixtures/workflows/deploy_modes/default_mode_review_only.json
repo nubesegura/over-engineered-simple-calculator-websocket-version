@@ -1,0 +1,11 @@
+{
+  "description": "The default mode is review-only",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "        default: deploy\n    secrets:",
+      "new": "        default: review-only\n    secrets:"
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+name: Deploy (reusable)
+
+# Deploys one whole environment through the scripts in aws/scripts: front checks, layer build, SAM package, one
+# reviewed change set (guard and integrity check), execution, output checks and the smoke test, all inside
+# aws/scripts/cfn_deploy.py. Called by deploy-dev.yml and deploy-prod.yml; the GitHub environment of the same
+# name provides the secrets and variables. Prod has no reviewer gate (accepted, row PROD-NO-REVIEWER-GATE); the
+# compensating gates are the ref main only, DEPLOY_PROD_ON_PUSH, PROD_NESTED_POLICY_REHEARSAL and the OIDC subject.
+# Modes: deploy; review-only (dev only: change set, guard and integrity check, nothing is executed);
+# evidence (same stop point as review-only; the result goes to the run summary without ids). The prod caller
+# passes deploy only: no review-only and no evidence run targets prod in spec 001 (requirement 14.3).
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Target environment (dev or prod); also the GitHub environment name
+        required: true
+        type: string
+      mode:
+        description: "deploy (default), review-only (dev only) or evidence"
+        required: false
+        type: string
+        default: deploy
+    secrets:
+      ROLE_ARN:
+        description: AWS role assumed through OIDC
+        required: true
+      AWS_ACCOUNT_ID:
+        description: Expected AWS account ID
+        required: true
+      SUPPORT_EMAIL:
+        description: Support e-mail address of the alert subscription
+        required: true
+      COGNITO_USER_POOL_ID:
+        description: Cognito user pool ID of the shared pool (created by another repository)
+        required: true
+      COGNITO_APP_CLIENT_ID:
+        description: Cognito app client ID of the web page client
+        required: true
+      COGNITO_PUBLIC_APP_CLIENT_ID:
+        description: Cognito app client ID of the public command-line client
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.14"
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 60
+    permissions:
+      id-token: write # Required for requesting the JWT for AWS OIDC (this is the only workflow that has it besides destroy-dev.yml)
+      contents: read # Required for actions/checkout
+    # Never run two changes against the same environment at once (same group as destroy-dev.yml).
+    concurrency:
+      group: iac-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      IAC_TOOL: ${{ vars.IAC_TOOL || 'cloudformation' }}
+    steps:
+      # First step: nothing runs (no checkout, no install) for a branch that cannot run this environment; the front
+      # checks repeat it as defence in depth. Prints the ref name only, never a value from the environment.
+      - name: Reject a branch that cannot run the environment
+        env:
+          TARGET: ${{ inputs.environment }}
+          REF: ${{ github.ref }}
+        run: |
+          case "$TARGET:$REF" in
+            dev:refs/heads/develop | prod:refs/heads/main) ;;
+            *)
+              echo "::error::Branch $REF cannot run the '$TARGET' environment"
+              exit 1
+              ;;
+          esac
+
+      # Before checkout, and without printing the value.
+      - name: Reject an unsupported IaC selector
+        run: |
+          if [ "$IAC_TOOL" != "cloudformation" ]; then
+            echo "::error::Unsupported value for the IAC_TOOL variable. Unset it to use the default."
+            exit 1
+          fi
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Validate the mode
+        env:
+          TARGET: ${{ inputs.environment }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$MODE" in
+            deploy | evidence) ;;
+            review-only)
+              if [ "$TARGET" != "dev" ]; then
+                echo "::error::Mode 'review-only' exists for dev only"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Mode must be deploy, review-only or evidence (got '$MODE')"
+              exit 1
+              ;;
+          esac
+          echo "Mode: $MODE"
+
+      # Manual evidence gate (design 8, criterion 14.6): the owner sets the prod environment variable
+      # PROD_NESTED_POLICY_REHEARSAL to `passed` after the dev deploy rehearsed the nested stack policies, and resets
+      # it when they change. Read here, in the prod environment scope; the caller never passes it.
+      - name: Require the nested policy rehearsal
+        if: ${{ inputs.environment == 'prod' }}
+        env:
+          REHEARSAL: ${{ vars.PROD_NESTED_POLICY_REHEARSAL }}
+        run: |
+          if [ "$REHEARSAL" != "passed" ]; then
+            echo "::error::Prod is blocked: run the dev deploy (its nested policy rehearsal must pass), then set the prod environment variable PROD_NESTED_POLICY_REHEARSAL to 'passed'"
+            exit 1
+          fi
+
+      # Names only; the three Cognito values are created by another repository and copied here as environment secrets (their values never print).
+      - name: Validate Cognito configuration
+        env:
+          TARGET: ${{ inputs.environment }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}
+        run: |
+          missing=0
+          for name in COGNITO_USER_POOL_ID COGNITO_APP_CLIENT_ID COGNITO_PUBLIC_APP_CLIENT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret '$name' is not set in the '$TARGET' GitHub environment"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+
+      # Installs run before the AWS credentials exist, so no installed code sees them.
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # Runtime pins only (boto3 and PyYAML with their dependencies); test and lint tools are not installed here.
+      - name: Install script dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/scripts-venv"
+          "$RUNNER_TEMP/scripts-venv/bin/python" -m pip install --disable-pip-version-check --require-hashes -r aws/scripts/locks/requirements-runtime.txt
+          echo "$RUNNER_TEMP/scripts-venv/bin" >> "$GITHUB_PATH"
+
+      # SAM CLI pins its own boto3, so it lives in a separate venv and only the sam executable is put on PATH.
+      - name: Setup SAM CLI
+        run: |
+          python -m venv "$RUNNER_TEMP/sam-venv"
+          "$RUNNER_TEMP/sam-venv/bin/python" -m pip install --disable-pip-version-check --require-hashes -r aws/scripts/locks/requirements-sam.txt
+          mkdir -p "$RUNNER_TEMP/sam-bin"
+          ln -s "$RUNNER_TEMP/sam-venv/bin/sam" "$RUNNER_TEMP/sam-bin/sam"
+          echo "$RUNNER_TEMP/sam-bin" >> "$GITHUB_PATH"
+
+      # Branch (develop -> dev, main -> prod), configuration names, OIDC (one hour) and the account check.
+      - name: Front checks
+        uses: ./.github/actions/front-checks
+        with:
+          environment: ${{ inputs.environment }}
+          role-arn: ${{ secrets.ROLE_ARN }}
+          account-id: ${{ secrets.AWS_ACCOUNT_ID }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-${{ inputs.environment }}-${{ github.run_id }}
+          support-email-set: ${{ secrets.SUPPORT_EMAIL != '' }}
+
+      # One script runs everything in order and writes the run summary (ids never reach the log, the summary
+      # or an output; nothing is uploaded as an artifact). The checks that need AWS (certificate, Cognito values,
+      # support address, artifacts bucket) run first inside it, then build, package, change set, guard and the
+      # integrity check; modes review-only and evidence stop there, mode deploy continues with execute, the outputs
+      # check, the smoke test and, in dev, the nested stack policy rehearsal.
+      - name: Deploy (cfn_deploy.py)
+        env:
+          TARGET: ${{ inputs.environment }}
+          MODE: ${{ inputs.mode }}
+          ROLE_ARN: ${{ secrets.ROLE_ARN }}
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}
+        run: python aws/scripts/cfn_deploy.py deploy --env "$TARGET" --mode "$MODE"

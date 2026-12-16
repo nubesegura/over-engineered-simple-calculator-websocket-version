@@ -1,0 +1,11 @@
+{
+  "description": "summary certificate",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "masker.write_summary(f\"custom domain: {'set' if values.ws_domain_name else 'not used'}\")",
+      "new": "masker.write_summary(values.ws_certificate_arn)"
+    }
+  ]
+}

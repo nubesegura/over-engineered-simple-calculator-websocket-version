@@ -1,0 +1,17 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "SyncWithActual",
+        "LogicalResourceId": "ApiStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "Replacement": "False",
+        "ChangeSetId": "nested-ApiStack"
+      }
+    }
+  ],
+  "nested": {
+    "nested-ApiStack": []
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "A literal endpoint",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "AlertsEmailSubscription",
+          "Properties",
+          "Endpoint"
+        ],
+        "value": "someone@example.invalid"
+      }
+    ]
+  }
+}

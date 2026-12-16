@@ -1,0 +1,11 @@
+{
+  "description": "The request check is not found",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "- name: Validate the request",
+      "new": "- name: Validate request"
+    }
+  ]
+}

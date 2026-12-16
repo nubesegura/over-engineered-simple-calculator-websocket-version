@@ -1,0 +1,11 @@
+{
+  "description": "The rejection tests something else",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "if [ \"$IAC_TOOL\" != \"cloudformation\" ]; then",
+      "new": "if [ -z \"$IAC_TOOL\" ]; then"
+    }
+  ]
+}

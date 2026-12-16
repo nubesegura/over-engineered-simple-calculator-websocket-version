@@ -1,0 +1,16 @@
+{
+  "description": "The stage no longer waits for the execution group",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "DependsOn",
+          6
+        ]
+      }
+    ]
+  }
+}

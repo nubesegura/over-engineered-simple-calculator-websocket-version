@@ -1,0 +1,11 @@
+{
+  "description": "The destroy job uses the prod environment",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "    environment: dev\n",
+      "new": "    environment: prod\n"
+    }
+  ]
+}

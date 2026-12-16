@@ -1,0 +1,11 @@
+{
+  "description": "A deploy step turns on shell tracing",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "          echo \"Mode: $MODE\"",
+      "new": "          set -x\n          echo \"Mode: $MODE\""
+    }
+  ]
+}

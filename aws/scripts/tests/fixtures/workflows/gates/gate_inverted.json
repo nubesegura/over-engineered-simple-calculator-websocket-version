@@ -1,0 +1,11 @@
+{
+  "description": "The gate compares with the wrong value",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "!= 'false' ||",
+      "new": "!= 'true' ||"
+    }
+  ]
+}

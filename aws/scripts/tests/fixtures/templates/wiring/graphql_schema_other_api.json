@@ -1,0 +1,22 @@
+{
+  "description": "Schema attached to the Events API",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlSchema",
+          "Properties",
+          "ApiId"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "EventsApi",
+            "ApiId"
+          ]
+        }
+      }
+    ]
+  }
+}

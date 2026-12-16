@@ -1,0 +1,11 @@
+{
+  "description": "Fork pull requests are no longer skipped",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/custom-rules-scan.yml",
+      "old": "github.event.pull_request.head.repo.full_name == github.repository",
+      "new": "true"
+    }
+  ]
+}

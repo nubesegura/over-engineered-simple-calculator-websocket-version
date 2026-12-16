@@ -1,0 +1,15 @@
+{
+  "description": "The dev parameter file carries a key the root does not declare",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "Surplus"
+        ],
+        "value": "x"
+      }
+    ]
+  }
+}

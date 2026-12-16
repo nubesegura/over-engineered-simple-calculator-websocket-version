@@ -1,0 +1,17 @@
+{
+  "description": "Namespace named history",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsNamespace",
+          "Properties",
+          "Name"
+        ],
+        "value": "history"
+      }
+    ]
+  }
+}

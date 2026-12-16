@@ -1,0 +1,17 @@
+{
+  "description": "Layer versions kept after deletion",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CoreLayer",
+          "Properties",
+          "RetentionPolicy"
+        ],
+        "value": "Retain"
+      }
+    ]
+  }
+}

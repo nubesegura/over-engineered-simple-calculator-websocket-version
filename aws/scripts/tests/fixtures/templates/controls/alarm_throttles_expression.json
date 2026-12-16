@@ -1,0 +1,23 @@
+{
+  "description": "The expression adds two metrics",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ThrottlesAlarm",
+          "Properties",
+          "Metrics",
+          {
+            "where": {
+              "Id": "total"
+            }
+          },
+          "Expression"
+        ],
+        "value": "calculate + authorizer"
+      }
+    ]
+  }
+}

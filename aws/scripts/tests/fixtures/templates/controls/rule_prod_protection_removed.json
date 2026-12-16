@@ -1,0 +1,16 @@
+{
+  "description": "Assertion removed",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "ProdInvariants",
+          "Assertions",
+          0
+        ]
+      }
+    ]
+  }
+}

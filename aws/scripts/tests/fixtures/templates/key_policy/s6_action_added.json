@@ -1,0 +1,24 @@
+{
+  "description": "Alarm statement with one more action",
+  "patches": {
+    "security": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "CloudWatchAlarmsToTopic"
+            }
+          },
+          "Action"
+        ],
+        "value": "kms:Encrypt"
+      }
+    ]
+  }
+}

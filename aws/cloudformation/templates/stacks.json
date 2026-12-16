@@ -1,0 +1,165 @@
+{
+  "description": "Stack registry of this repository: one root stack per environment with the nested stacks security, data, ops and api (deploy order). Static values live only in parameters/<env>-us-east-2.json. Values between nested stacks are passed as parameters by the root template (no Export/ImportValue). mustNotExist names must be absent before the first deploy of an environment (checked only while the root stack does not exist); the dev custom domain name is read from the certificate at run time and is never written here.",
+  "repository": "over-engineered-simple-calculator-websocket-version",
+  "artifactsBucketParameter": "/addons/org/sam-artifacts/bucket-name",
+  "artifactsPrefixPattern": "{repository}/{env}",
+  "nestedStacks": [
+    {
+      "logicalId": "SecurityStack",
+      "template": "templates/nested/security.yaml"
+    },
+    {
+      "logicalId": "DataStack",
+      "template": "templates/nested/data.yaml"
+    },
+    {
+      "logicalId": "OpsStack",
+      "template": "templates/nested/ops.yaml"
+    },
+    {
+      "logicalId": "ApiStack",
+      "template": "templates/nested/api.yaml",
+      "sam": true
+    }
+  ],
+  "environments": {
+    "dev": {
+      "rootStack": "stk-useast2-oecalc-ws-dev",
+      "region": "us-east-2",
+      "template": "templates/root.yaml",
+      "parameters": "parameters/dev-us-east-2.json"
+    },
+    "prod": {
+      "rootStack": "stk-useast2-oecalc-ws-prod",
+      "region": "us-east-2",
+      "template": "templates/root.yaml",
+      "parameters": "parameters/prod-us-east-2.json"
+    }
+  },
+  "wsCertificateParameter": {
+    "dev": "/oecalc/dev/ws-certificate-arn",
+    "prod": null
+  },
+  "mustNotExist": {
+    "dev": {
+      "stacks": [
+        "stk-useast2-oecalc-ws-dev"
+      ],
+      "functions": [
+        "fnc-useast2-oecalc-ws-calculate-dev",
+        "fnc-useast2-oecalc-ws-authorizer-dev",
+        "fnc-useast2-oecalc-ws-handler-dev",
+        "fnc-useast2-oecalc-ws-ops-publisher-dev"
+      ],
+      "layers": [
+        "lyr-useast2-oecalc-ws-core-dev"
+      ],
+      "roles": [
+        "iamr-useast2-oecalc-ws-calculate-dev",
+        "iamr-useast2-oecalc-ws-authorizer-dev",
+        "iamr-useast2-oecalc-ws-handler-dev",
+        "iamr-useast2-oecalc-ws-ops-publisher-dev",
+        "iamr-useast2-oecalc-ws-gql-ds-dev",
+        "iamr-useast2-oecalc-ws-gql-logs-dev",
+        "iamr-useast2-oecalc-ws-events-logs-dev",
+        "iamr-useast2-oecalc-ws-appsync-dev",
+        "iamr-useast2-oecalc-ws-appsync-logs-dev"
+      ],
+      "logGroups": [
+        "/aws/lambda/fnc-useast2-oecalc-ws-*-dev",
+        "/aws/apigateway/apig-useast2-oecalc-ws-dev"
+      ],
+      "tables": [
+        "tb-useast2-oecalc-ws-calculations-dev",
+        "tb-useast2-oecalc-ws-idempotency-dev"
+      ],
+      "queues": [
+        "sqs-useast2-oecalc-ws-ops-publisher-dlq-dev"
+      ],
+      "topics": [
+        "sns-useast2-oecalc-ws-alerts-dev"
+      ],
+      "alarms": [
+        "alrm-useast2-oecalc-ws-*-dev"
+      ],
+      "kmsAliases": [
+        "alias/kms-useast2-oecalc-ws-dev"
+      ],
+      "apis": {
+        "graphql": "gql-useast2-oecalc-ws-dev",
+        "events": "appse-useast2-oecalc-ws-ops-dev",
+        "webSocket": "apig-useast2-oecalc-ws-dev"
+      },
+      "ssmParameters": [
+        "/oecalc/dev/api-backends/ws/dns-name",
+        "/oecalc/dev/api-backends/ws/hosted-zone-id"
+      ],
+      "legacyMarkers": {
+        "userPools": [
+          "cgnp-useast2-oecalc-ws-dev"
+        ]
+      }
+    },
+    "prod": {
+      "stacks": [
+        "stk-useast2-oecalc-ws-prod"
+      ],
+      "functions": [
+        "fnc-useast2-oecalc-ws-calculate-prod",
+        "fnc-useast2-oecalc-ws-authorizer-prod",
+        "fnc-useast2-oecalc-ws-handler-prod",
+        "fnc-useast2-oecalc-ws-ops-publisher-prod"
+      ],
+      "layers": [
+        "lyr-useast2-oecalc-ws-core-prod"
+      ],
+      "roles": [
+        "iamr-useast2-oecalc-ws-calculate-prod",
+        "iamr-useast2-oecalc-ws-authorizer-prod",
+        "iamr-useast2-oecalc-ws-handler-prod",
+        "iamr-useast2-oecalc-ws-ops-publisher-prod",
+        "iamr-useast2-oecalc-ws-gql-ds-prod",
+        "iamr-useast2-oecalc-ws-gql-logs-prod",
+        "iamr-useast2-oecalc-ws-events-logs-prod",
+        "iamr-useast2-oecalc-ws-appsync-prod",
+        "iamr-useast2-oecalc-ws-appsync-logs-prod"
+      ],
+      "logGroups": [
+        "/aws/lambda/fnc-useast2-oecalc-ws-*-prod",
+        "/aws/apigateway/apig-useast2-oecalc-ws-prod"
+      ],
+      "tables": [
+        "tb-useast2-oecalc-ws-calculations-prod",
+        "tb-useast2-oecalc-ws-idempotency-prod"
+      ],
+      "queues": [
+        "sqs-useast2-oecalc-ws-ops-publisher-dlq-prod"
+      ],
+      "topics": [
+        "sns-useast2-oecalc-ws-alerts-prod"
+      ],
+      "alarms": [
+        "alrm-useast2-oecalc-ws-*-prod"
+      ],
+      "kmsAliases": [
+        "alias/kms-useast2-oecalc-ws-prod"
+      ],
+      "apis": {
+        "graphql": "gql-useast2-oecalc-ws-prod",
+        "events": "appse-useast2-oecalc-ws-ops-prod",
+        "webSocket": "apig-useast2-oecalc-ws-prod"
+      },
+      "ssmParameters": [],
+      "legacyMarkers": {
+        "userPools": [
+          "cgnp-useast2-oecalc-ws-prod"
+        ]
+      }
+    }
+  },
+  "prodStackPolicies": {
+    "root": "stack-policy-root-prod.json",
+    "SecurityStack": "stack-policy-security-prod.json",
+    "DataStack": "stack-policy-data-prod.json"
+  }
+}

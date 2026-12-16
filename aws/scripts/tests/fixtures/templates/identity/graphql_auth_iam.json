@@ -1,0 +1,17 @@
+{
+  "description": "GraphQL with IAM authorization",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlApi",
+          "Properties",
+          "AuthenticationType"
+        ],
+        "value": "AWS_IAM"
+      }
+    ]
+  }
+}

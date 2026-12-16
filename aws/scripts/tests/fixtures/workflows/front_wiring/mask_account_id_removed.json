@@ -1,0 +1,11 @@
+{
+  "description": "Masking input removed",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "        mask-aws-account-id: \"true\"\n",
+      "new": ""
+    }
+  ]
+}

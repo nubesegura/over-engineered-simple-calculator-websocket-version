@@ -1,0 +1,14 @@
+{
+  "description": "No GraphQL URL",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Outputs",
+          "GraphQlUrl"
+        ]
+      }
+    ]
+  }
+}

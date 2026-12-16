@@ -1,0 +1,11 @@
+{
+  "description": "The deploy timeout is the runner default",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "timeout-minutes: 60",
+      "new": "timeout-minutes: 360"
+    }
+  ]
+}

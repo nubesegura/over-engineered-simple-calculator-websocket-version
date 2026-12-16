@@ -1,0 +1,20 @@
+{
+  "description": "The switch accepts a third value",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "AcceptQueryToken",
+          "AllowedValues"
+        ],
+        "value": [
+          "true",
+          "false",
+          "maybe"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "An editable install from a VCS URL",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": " -e cli",
+      "new": " -e git+https://example.invalid/x.git"
+    }
+  ]
+}

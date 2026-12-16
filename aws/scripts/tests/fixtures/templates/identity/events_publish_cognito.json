@@ -1,0 +1,22 @@
+{
+  "description": "Events default publish for Cognito",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsApi",
+          "Properties",
+          "EventConfig",
+          "DefaultPublishAuthModes"
+        ],
+        "value": [
+          {
+            "AuthType": "AMAZON_COGNITO_USER_POOLS"
+          }
+        ]
+      }
+    ]
+  }
+}

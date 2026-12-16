@@ -1,0 +1,11 @@
+{
+  "description": "Destroy job has no branch gate",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "    # Dev branch only; the request check below repeats it before any install or credential.\n    if: github.ref == 'refs/heads/develop'\n",
+      "new": ""
+    }
+  ]
+}

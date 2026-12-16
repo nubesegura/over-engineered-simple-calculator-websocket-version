@@ -1,0 +1,22 @@
+{
+  "description": "The condition accepts the token when the parameter is false",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Conditions",
+          "IsQueryTokenAccepted"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "AcceptQueryToken"
+            },
+            "false"
+          ]
+        }
+      }
+    ]
+  }
+}

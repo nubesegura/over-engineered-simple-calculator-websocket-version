@@ -1,0 +1,9 @@
+{
+  "description": "The hash-locked file the workflow installs is gone",
+  "edits": [
+    {
+      "op": "delete",
+      "file": "aws/scripts/locks/requirements-checkov.txt"
+    }
+  ]
+}

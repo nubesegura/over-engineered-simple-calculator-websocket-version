@@ -1,0 +1,20 @@
+{
+  "description": "The boundary reaches the security stack",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "SecurityStack",
+          "Properties",
+          "Parameters",
+          "PermissionsBoundaryName"
+        ],
+        "value": {
+          "Ref": "PermissionsBoundaryName"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Queue without the key",
+  "patches": {
+    "data": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsPublisherDlq",
+          "Properties",
+          "KmsMasterKeyId"
+        ]
+      }
+    ]
+  }
+}

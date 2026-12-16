@@ -1,0 +1,11 @@
+{
+  "description": "A job without a timeout",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/azure-ci.yml",
+      "old": "    timeout-minutes: 5\n",
+      "new": ""
+    }
+  ]
+}

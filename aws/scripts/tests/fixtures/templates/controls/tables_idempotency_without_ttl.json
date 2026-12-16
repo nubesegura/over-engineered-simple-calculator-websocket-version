@@ -1,0 +1,16 @@
+{
+  "description": "The idempotency table loses its expiry",
+  "patches": {
+    "data": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "IdempotencyTable",
+          "Properties",
+          "TimeToLiveSpecification"
+        ]
+      }
+    ]
+  }
+}

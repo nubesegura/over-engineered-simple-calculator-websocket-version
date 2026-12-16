@@ -1,0 +1,183 @@
+{
+  "description": "One resource of each of the sixteen forbidden types",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden00"
+        ],
+        "value": {
+          "Type": "AWS::WAFv2::WebACL",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden01"
+        ],
+        "value": {
+          "Type": "AWS::WAFv2::LoggingConfiguration",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden02"
+        ],
+        "value": {
+          "Type": "AWS::Backup::BackupPlan",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden03"
+        ],
+        "value": {
+          "Type": "AWS::ApiGateway::Account",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden04"
+        ],
+        "value": {
+          "Type": "AWS::CloudTrail::Trail",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden05"
+        ],
+        "value": {
+          "Type": "AWS::Config::ConfigRule",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden06"
+        ],
+        "value": {
+          "Type": "AWS::GuardDuty::Detector",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden07"
+        ],
+        "value": {
+          "Type": "AWS::SecurityHub::Hub",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden08"
+        ],
+        "value": {
+          "Type": "AWS::AccessAnalyzer::Analyzer",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden09"
+        ],
+        "value": {
+          "Type": "AWS::Macie::Session",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden10"
+        ],
+        "value": {
+          "Type": "AWS::Budgets::Budget",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden11"
+        ],
+        "value": {
+          "Type": "AWS::Route53::HostedZone",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden12"
+        ],
+        "value": {
+          "Type": "AWS::CertificateManager::Certificate",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden13"
+        ],
+        "value": {
+          "Type": "AWS::Cognito::UserPool",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden14"
+        ],
+        "value": {
+          "Type": "AWS::S3::Bucket",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Forbidden15"
+        ],
+        "value": {
+          "Type": "AWS::IAM::OIDCProvider",
+          "Properties": {}
+        }
+      }
+    ]
+  }
+}

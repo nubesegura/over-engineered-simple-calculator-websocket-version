@@ -1,0 +1,49 @@
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+enum Operation {
+  ADD
+  SUBTRACT
+  MULTIPLY
+  DIVIDE
+}
+
+enum CalcStatus {
+  OK
+  ERROR
+}
+
+type Calculation {
+  txId: ID!
+  a: Float!
+  b: Float!
+  op: Operation!
+  result: Float
+  status: CalcStatus!
+  errorCode: String
+  source: String!
+  batchId: ID
+  createdAt: AWSDateTime!
+}
+
+type CalculationPage {
+  items: [Calculation!]!
+  nextToken: String
+}
+
+input CalculateInput {
+  txId: ID!
+  a: Float!
+  b: Float!
+  op: Operation!
+}
+
+type Query {
+  history(limit: Int, nextToken: String, since: AWSDateTime): CalculationPage!
+}
+
+type Mutation {
+  calculate(input: CalculateInput!): Calculation!
+}

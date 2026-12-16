@@ -1,0 +1,17 @@
+{
+  "description": "Fixed GraphQL log group name",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlLogGroup",
+          "Properties",
+          "LogGroupName"
+        ],
+        "value": "/aws/appsync/apis/fixed"
+      }
+    ]
+  }
+}

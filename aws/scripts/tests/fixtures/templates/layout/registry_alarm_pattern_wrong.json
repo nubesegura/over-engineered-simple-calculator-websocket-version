@@ -1,0 +1,17 @@
+{
+  "description": "The alarm pattern of dev does not match the alarm names",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "mustNotExist",
+          "dev",
+          "alarms",
+          0
+        ],
+        "value": "alarm-useast2-oecalc-ws-*-dev"
+      }
+    ]
+  }
+}

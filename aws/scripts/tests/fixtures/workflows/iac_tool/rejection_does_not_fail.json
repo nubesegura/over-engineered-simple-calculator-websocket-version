@@ -1,0 +1,11 @@
+{
+  "description": "The rejection exits 0",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "Unset it to use the default.\"\n            exit 1",
+      "new": "Unset it to use the default.\"\n            exit 0"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "The root passes a literal as the public client",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "CognitoPublicAppClientId"
+        ],
+        "value": "literal-client"
+      }
+    ]
+  }
+}

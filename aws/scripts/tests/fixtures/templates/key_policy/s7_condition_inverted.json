@@ -1,0 +1,22 @@
+{
+  "description": "The condition says the ARN is empty",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Conditions",
+          "HasApiGatewayLogsRole"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "ApiGatewayCloudWatchRoleArn"
+            },
+            ""
+          ]
+        }
+      }
+    ]
+  }
+}

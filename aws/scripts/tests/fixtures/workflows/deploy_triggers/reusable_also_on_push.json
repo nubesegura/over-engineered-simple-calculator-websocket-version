@@ -1,0 +1,11 @@
+{
+  "description": "deploy.yml runs by itself on a push",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "on:\n  workflow_call:\n",
+      "new": "on:\n  push:\n    branches:\n      - develop\n  workflow_call:\n"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "description": "Both conditions in one statement (they would be AND-ed)",
+  "patches": {
+    "security": [
+      {
+        "op": "copy",
+        "from": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyGrantsOutsideDynamoDb"
+            }
+          },
+          "Condition",
+          "StringNotEqualsIfExists"
+        ],
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyDirectGrants"
+            }
+          },
+          "Condition",
+          "StringNotEqualsIfExists"
+        ]
+      },
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyGrantsOutsideDynamoDb"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

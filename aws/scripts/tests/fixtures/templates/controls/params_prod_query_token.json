@@ -1,0 +1,15 @@
+{
+  "description": "Prod accepts the query token",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "AcceptQueryToken"
+        ],
+        "value": "true"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Schema file that does not exist",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlSchema",
+          "Properties",
+          "DefinitionS3Location"
+        ],
+        "value": "../../../src/graphql/absent.graphql"
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "description": "The other branch of the condition is a statement",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "ApiGatewayAccountLogsRole"
+            }
+          },
+          "Fn::If",
+          2
+        ],
+        "value": {
+          "Sid": "Other",
+          "Effect": "Deny",
+          "Principal": "*",
+          "Action": "kms:ScheduleKeyDeletion",
+          "Resource": "*"
+        }
+      }
+    ]
+  }
+}

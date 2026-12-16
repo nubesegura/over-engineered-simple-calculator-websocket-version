@@ -1,0 +1,17 @@
+{
+  "description": "A literal log group name",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateLogGroup",
+          "Properties",
+          "LogGroupName"
+        ],
+        "value": "/aws/lambda/calculate"
+      }
+    ]
+  }
+}

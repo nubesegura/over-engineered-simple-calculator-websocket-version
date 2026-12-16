@@ -1,0 +1,16 @@
+{
+  "description": "Idempotency table unprotected",
+  "patches": {
+    "policy.data": [
+      {
+        "op": "delete",
+        "path": [
+          "Statement",
+          1,
+          "Resource",
+          1
+        ]
+      }
+    ]
+  }
+}

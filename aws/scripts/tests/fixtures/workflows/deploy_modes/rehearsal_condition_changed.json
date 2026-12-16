@@ -1,0 +1,11 @@
+{
+  "description": "The rehearsal gate accepts any value",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "[ \"$REHEARSAL\" != \"passed\" ]",
+      "new": "[ -z \"$REHEARSAL\" ]"
+    }
+  ]
+}

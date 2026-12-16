@@ -1,0 +1,11 @@
+{
+  "description": "The prod caller sends evidence",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "      mode: deploy\n",
+      "new": "      mode: evidence\n"
+    }
+  ]
+}

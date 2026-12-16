@@ -1,0 +1,29 @@
+{
+  "description": "Events logs policy on another resource",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsLogsRolePolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WriteOwnLogGroup"
+            }
+          },
+          "Resource"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "AlertsTopic",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

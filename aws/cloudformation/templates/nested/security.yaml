@@ -1,0 +1,254 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Security layer: the customer managed key of the environment (encrypts tables, queue,
+  topic and every log group) and its alias.
+
+Parameters:
+  EnvironmentType:
+    Type: String
+    Description: Environment type
+    AllowedValues: [dev, prod]
+
+  Context:
+    Type: String
+    Description: Workload context acronym
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  Workload:
+    Type: String
+    Description: Workload acronym inside the context
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  StrippedRegion:
+    Type: String
+    Description: Region without dashes, used in resource names (for example useast2)
+    AllowedPattern: ^[a-z]{2}[a-z0-9]{4,12}$
+
+  KmsDeletionWindowDays:
+    Type: Number
+    Description: Pending deletion window of the key in days (7 in dev, 30 in prod)
+    MinValue: 7
+    MaxValue: 30
+
+  DeployRoleName:
+    Type: String
+    Description: Name (with its path, when it has one) of the deployment role; used only in a key policy condition
+    AllowedPattern: ^[A-Za-z0-9+=,.@_/-]{1,512}$
+
+  ApiGatewayCloudWatchRoleArn:
+    Type: String
+    Description: Role that API Gateway uses to write logs (account setting); empty when the account has none
+    Default: ''
+    AllowedPattern: ^(arn:[a-z-]+:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+)?$
+
+Conditions:
+  HasApiGatewayLogsRole: !Not [!Equals [!Ref ApiGatewayCloudWatchRoleArn, '']]
+
+Resources:
+  MainKmsKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Description: !Sub "Main key of ${Context} ${Workload} (${EnvironmentType})"
+      Enabled: true
+      EnableKeyRotation: true
+      KeySpec: SYMMETRIC_DEFAULT
+      KeyUsage: ENCRYPT_DECRYPT
+      PendingWindowInDays: !Ref KmsDeletionWindowDays
+      Tags:
+        - Key: Name
+          Value: !Sub "kms-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+      KeyPolicy:
+        Version: '2012-10-17'
+        Id: MainKeyPolicy
+        Statement:
+          # S1: administration without kms:*; the account root keeps the key manageable.
+          - Sid: KeyAdministration
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action:
+              - "kms:Describe*"
+              - "kms:PutKeyPolicy"
+              - "kms:Create*"
+              - "kms:Update*"
+              - "kms:Enable*"
+              - "kms:RevokeGrant"
+              - "kms:List*"
+              - "kms:Disable*"
+              - "kms:Get*"
+              - "kms:Delete*"
+              - "kms:ScheduleKeyDeletion"
+              - "kms:CancelKeyDeletion"
+              - "kms:TagResource"
+              - "kms:UntagResource"
+              - "kms:RetireGrant"
+              - "kms:RotateKeyOnDemand"
+            Resource: "*"
+          # S2: data use by the roles of this workload only, only through the services that
+          # hold the data. The role's own IAM statement is still required (delegation).
+          - Sid: WorkloadRolesUse
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action:
+              - "kms:Encrypt"
+              - "kms:Decrypt"
+              - "kms:ReEncrypt*"
+              - "kms:GenerateDataKey*"
+              - "kms:DescribeKey"
+            Resource: "*"
+            Condition:
+              ArnLike:
+                "aws:PrincipalArn": !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/iamr-${StrippedRegion}-${Context}-${Workload}-*-${EnvironmentType}"
+              StringEquals:
+                "kms:ViaService":
+                  - !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+                  - !Sub "sqs.${AWS::Region}.amazonaws.com"
+                  - !Sub "logs.${AWS::Region}.amazonaws.com"
+          # S3: the deployment role (CloudFormation handlers) creates encrypted tables and
+          # log groups. Two statements: CreateGrant has its own conditions.
+          - Sid: DeployRoleUse
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:DescribeKey"
+            Resource: "*"
+            Condition:
+              ArnEquals:
+                "aws:PrincipalArn": !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${DeployRoleName}"
+              StringEquals:
+                "kms:ViaService":
+                  - !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+                  - !Sub "logs.${AWS::Region}.amazonaws.com"
+                  - !Sub "sqs.${AWS::Region}.amazonaws.com"
+                  - !Sub "sns.${AWS::Region}.amazonaws.com"
+          - Sid: DeployRoleGrants
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:CreateGrant"
+            Resource: "*"
+            Condition:
+              ArnEquals:
+                "aws:PrincipalArn": !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${DeployRoleName}"
+              StringEquals:
+                "kms:ViaService": !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+              Bool:
+                "kms:GrantIsForAWSResource": "true"
+          # S4: reading the encrypted logs of this workload (IAM of the reader still decides).
+          # DescribeKey is separate: it carries no encryption context.
+          - Sid: OperatorLogRead
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:Decrypt"
+            Resource: "*"
+            Condition:
+              StringEquals:
+                "kms:ViaService": !Sub "logs.${AWS::Region}.amazonaws.com"
+              ArnLike:
+                "kms:EncryptionContext:aws:logs:arn":
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-*-${EnvironmentType}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/apigateway/apig-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/apigateway/*/${EnvironmentType}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/appsync/apis/*"
+          - Sid: OperatorLogReadDescribe
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:DescribeKey"
+            Resource: "*"
+            Condition:
+              StringEquals:
+                "kms:ViaService": !Sub "logs.${AWS::Region}.amazonaws.com"
+          # S5: the CloudWatch Logs service, scoped to the log group names of this workload.
+          # The AppSync and WebSocket execution groups carry generated API ids, so those two
+          # patterns are wider.
+          - Sid: CloudWatchLogsService
+            Effect: Allow
+            Principal:
+              Service: !Sub "logs.${AWS::Region}.amazonaws.com"
+            Action:
+              - "kms:Encrypt*"
+              - "kms:Decrypt*"
+              - "kms:ReEncrypt*"
+              - "kms:GenerateDataKey*"
+              - "kms:Describe*"
+            Resource: "*"
+            Condition:
+              ArnLike:
+                "kms:EncryptionContext:aws:logs:arn":
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-*-${EnvironmentType}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/apigateway/apig-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/apigateway/*/${EnvironmentType}"
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/appsync/apis/*"
+          # S6: alarm actions publish to the encrypted topic.
+          - Sid: CloudWatchAlarmsToTopic
+            Effect: Allow
+            Principal:
+              Service: "cloudwatch.amazonaws.com"
+            Action:
+              - "kms:Decrypt"
+              - "kms:GenerateDataKey*"
+            Resource: "*"
+            Condition:
+              StringEquals:
+                "aws:SourceAccount": !Ref "AWS::AccountId"
+          # S7: the account-level API Gateway logs role writes the WebSocket logs. A condition,
+          # not a principal, so a recreated or missing role cannot break the key policy.
+          - !If
+            - HasApiGatewayLogsRole
+            - Sid: ApiGatewayAccountLogsRole
+              Effect: Allow
+              Principal:
+                AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+              Action:
+                - "kms:Encrypt"
+                - "kms:GenerateDataKey*"
+                - "kms:Decrypt"
+                - "kms:DescribeKey"
+              Resource: "*"
+              Condition:
+                ArnEquals:
+                  "aws:PrincipalArn": !Ref ApiGatewayCloudWatchRoleArn
+                StringEquals:
+                  "kms:ViaService": !Sub "logs.${AWS::Region}.amazonaws.com"
+            - !Ref AWS::NoValue
+          # S8: a grant is refused unless an integrated AWS service creates it. Missing key denies too.
+          - Sid: DenyDirectGrants
+            Effect: Deny
+            Principal: "*"
+            Action: "kms:CreateGrant"
+            Resource: "*"
+            Condition:
+              BoolIfExists:
+                "kms:GrantIsForAWSResource": "false"
+          # S9: the only service that creates grants here is DynamoDB. Separate from S8:
+          # conditions inside one statement are AND-ed.
+          - Sid: DenyGrantsOutsideDynamoDb
+            Effect: Deny
+            Principal: "*"
+            Action: "kms:CreateGrant"
+            Resource: "*"
+            Condition:
+              StringNotEqualsIfExists:
+                "kms:ViaService": !Sub "dynamodb.${AWS::Region}.amazonaws.com"
+
+  MainKmsKeyAlias:
+    Type: AWS::KMS::Alias
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      AliasName: !Sub "alias/kms-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
+      TargetKeyId: !Ref MainKmsKey
+
+Outputs:
+  KmsKeyArn:
+    Description: ARN of the environment key
+    Value: !GetAtt MainKmsKey.Arn
+
+  KmsKeyAliasName:
+    Description: Alias of the environment key
+    Value: !Ref MainKmsKeyAlias

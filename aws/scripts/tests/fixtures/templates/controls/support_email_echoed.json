@@ -1,0 +1,15 @@
+{
+  "description": "The ops parameter without NoEcho",
+  "patches": {
+    "ops": [
+      {
+        "op": "delete",
+        "path": [
+          "Parameters",
+          "SupportEmail",
+          "NoEcho"
+        ]
+      }
+    ]
+  }
+}

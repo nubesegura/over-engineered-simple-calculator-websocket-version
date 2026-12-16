@@ -1,0 +1,11 @@
+{
+  "description": "A tool lock installed without --require-hashes",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "--require-hashes -r aws/scripts/locks/requirements-cfn.txt",
+      "new": "-r aws/scripts/locks/requirements-cfn.txt"
+    }
+  ]
+}

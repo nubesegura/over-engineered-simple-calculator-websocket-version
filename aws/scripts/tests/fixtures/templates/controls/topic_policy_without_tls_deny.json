@@ -1,0 +1,22 @@
+{
+  "description": "The topic policy loses the deny",
+  "patches": {
+    "ops": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "AlertsTopicPolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyInsecureTransport"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

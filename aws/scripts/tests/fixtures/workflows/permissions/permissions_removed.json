@@ -1,0 +1,11 @@
+{
+  "description": "No permissions block",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/azure-ci.yml",
+      "old": "permissions:\n  contents: read\n\n",
+      "new": ""
+    }
+  ]
+}

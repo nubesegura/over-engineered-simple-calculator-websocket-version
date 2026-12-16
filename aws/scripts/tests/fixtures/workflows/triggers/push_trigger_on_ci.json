@@ -1,0 +1,11 @@
+{
+  "description": "ci.yml gains a push trigger",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "on:\n  pull_request:",
+      "new": "on:\n  push:\n  pull_request:"
+    }
+  ]
+}

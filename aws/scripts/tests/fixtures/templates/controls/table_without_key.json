@@ -1,0 +1,16 @@
+{
+  "description": "No SSE specification",
+  "patches": {
+    "data": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "Properties",
+          "SSESpecification"
+        ]
+      }
+    ]
+  }
+}

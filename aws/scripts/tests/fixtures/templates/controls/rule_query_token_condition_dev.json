@@ -1,0 +1,23 @@
+{
+  "description": "The rule applies in dev only",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Rules",
+          "ProdNoQueryToken",
+          "RuleCondition"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "EnvironmentType"
+            },
+            "dev"
+          ]
+        }
+      }
+    ]
+  }
+}

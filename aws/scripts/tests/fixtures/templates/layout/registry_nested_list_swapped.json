@@ -1,0 +1,29 @@
+{
+  "description": "The registry lists data before security",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "nestedStacks",
+          0
+        ],
+        "value": {
+          "logicalId": "DataStack",
+          "template": "templates/nested/data.yaml"
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "nestedStacks",
+          1
+        ],
+        "value": {
+          "logicalId": "SecurityStack",
+          "template": "templates/nested/security.yaml"
+        }
+      }
+    ]
+  }
+}

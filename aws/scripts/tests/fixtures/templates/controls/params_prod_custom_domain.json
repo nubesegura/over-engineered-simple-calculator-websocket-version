@@ -1,0 +1,15 @@
+{
+  "description": "Prod with the custom domain",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "EnableWsCustomDomain"
+        ],
+        "value": "true"
+      }
+    ]
+  }
+}

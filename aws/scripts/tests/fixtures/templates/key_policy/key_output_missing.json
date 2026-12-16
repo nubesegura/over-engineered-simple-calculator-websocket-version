@@ -1,0 +1,14 @@
+{
+  "description": "The key ARN is no longer an output",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Outputs",
+          "KmsKeyArn"
+        ]
+      }
+    ]
+  }
+}

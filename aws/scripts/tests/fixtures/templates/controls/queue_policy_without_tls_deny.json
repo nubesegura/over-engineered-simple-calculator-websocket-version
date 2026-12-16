@@ -1,0 +1,18 @@
+{
+  "description": "The queue policy loses its only statement",
+  "patches": {
+    "data": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsPublisherDlqPolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement",
+          0
+        ]
+      }
+    ]
+  }
+}

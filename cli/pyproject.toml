@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools==84.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "calc_cli"
+version = "0.1.0"
+description = "calc: terminal client of the real-time calculator"
+requires-python = ">=3.11"
+dependencies = [
+  "calc_core==0.1.0",
+  "typer==0.27.2",
+  "rich==15.0.0",
+  "boto3==1.43.83",
+  "botocore==1.43.83",
+  "requests==2.34.2",
+  "websockets==17.2",
+]
+
+[project.scripts]
+calc = "calc_cli.calc_app:app"
+calc-ops = "calc_cli.ops_app:app"
+
+[tool.setuptools.packages.find]
+include = ["calc_cli*"]
+
+[tool.setuptools.package-data]
+calc_cli = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["calc_cli", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=calc_cli --cov-report=term-missing:skip-covered --cov-fail-under=85 -q"
+
+[tool.coverage.run]
+branch = true

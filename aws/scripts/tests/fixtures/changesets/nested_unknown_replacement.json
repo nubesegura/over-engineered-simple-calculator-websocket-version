@@ -1,0 +1,17 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Modify",
+        "LogicalResourceId": "ApiStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "Replacement": "Maybe",
+        "ChangeSetId": "nested-ApiStack"
+      }
+    }
+  ],
+  "nested": {
+    "nested-ApiStack": []
+  }
+}

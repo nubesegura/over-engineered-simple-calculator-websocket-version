@@ -1,0 +1,11 @@
+{
+  "description": "The mode check reads a constant",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "          MODE: ${{ inputs.mode }}\n        run: |\n          case",
+      "new": "          MODE: deploy\n        run: |\n          case"
+    }
+  ]
+}

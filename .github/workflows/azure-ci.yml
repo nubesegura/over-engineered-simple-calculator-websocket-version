@@ -1,0 +1,41 @@
+name: Azure CI
+
+# Placeholder quality gate for the Azure folder, which holds only a README naming a possible future port.
+# Pull requests reach it through ci.yml (workflow_call); it has no trigger of its own.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Every run gets its own group from the run id: it never waits for, never replaces and is never
+# cancelled by another run, so no pending push or deploy run is dropped. On pull requests ci.yml
+# calls this workflow, and a newer push to the pull request cancels that whole run.
+concurrency:
+  group: azure-ci-run-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  placeholder:
+    name: Azure placeholder (folder holds only its README)
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Verify the folder holds only the README
+        run: |
+          extra=$(git ls-files azure | grep -v -x 'azure/README.md' || true)
+          if [ -n "$extra" ]; then
+            echo "::error::The azure folder must hold only README.md; found: $extra"
+            exit 1
+          fi
+          if [ ! -f azure/README.md ]; then
+            echo "::error::azure/README.md is missing"
+            exit 1
+          fi
+          echo "The azure folder holds only its README."

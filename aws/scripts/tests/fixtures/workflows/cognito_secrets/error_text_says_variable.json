@@ -1,0 +1,11 @@
+{
+  "description": "The validation error text says Variable again",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "::error::Secret '$name'",
+      "new": "::error::Variable '$name'"
+    }
+  ]
+}

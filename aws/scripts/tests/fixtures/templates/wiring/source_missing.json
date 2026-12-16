@@ -1,0 +1,17 @@
+{
+  "description": "Code directory that does not exist",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateFunction",
+          "Properties",
+          "CodeUri"
+        ],
+        "value": "../../../src/services/absent/"
+      }
+    ]
+  }
+}

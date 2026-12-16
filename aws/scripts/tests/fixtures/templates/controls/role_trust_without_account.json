@@ -1,0 +1,19 @@
+{
+  "description": "Trust without the account condition",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsPublisherRole",
+          "Properties",
+          "AssumeRolePolicyDocument",
+          "Statement",
+          0,
+          "Condition"
+        ]
+      }
+    ]
+  }
+}

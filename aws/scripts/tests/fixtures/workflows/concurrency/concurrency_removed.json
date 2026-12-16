@@ -1,0 +1,11 @@
+{
+  "description": "No concurrency block",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "concurrency:\n  group: aws-ci-run-${{ github.workflow }}-${{ github.run_id }}\n  cancel-in-progress: false\n",
+      "new": ""
+    }
+  ]
+}

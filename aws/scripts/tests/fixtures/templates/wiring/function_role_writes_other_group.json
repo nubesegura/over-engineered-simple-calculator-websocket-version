@@ -1,0 +1,31 @@
+{
+  "description": "The publisher role writes into the handler group",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WriteOwnLogs"
+            }
+          },
+          "Resource"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "WsHandlerLogGroup",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

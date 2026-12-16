@@ -1,0 +1,25 @@
+{
+  "description": "The table skip on the queue",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherDlq",
+          "Metadata"
+        ],
+        "value": {
+          "checkov": {
+            "skip": [
+              {
+                "id": "CKV_AWS_28",
+                "comment": "not for queues"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

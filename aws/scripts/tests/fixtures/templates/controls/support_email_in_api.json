@@ -1,0 +1,18 @@
+{
+  "description": "The api stack declares the address",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "SupportEmail"
+        ],
+        "value": {
+          "Type": "String",
+          "NoEcho": true
+        }
+      }
+    ]
+  }
+}

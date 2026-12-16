@@ -1,0 +1,11 @@
+{
+  "description": "aws-ci.yml gains its own trigger",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "on:\n  workflow_call:",
+      "new": "on:\n  pull_request:\n  workflow_call:"
+    }
+  ]
+}

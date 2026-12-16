@@ -1,0 +1,11 @@
+{
+  "description": "echo after and",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "echo \"Mode: $MODE\"",
+      "new": "[ \"$MODE\" = plan ] && echo \"$AWS_ACCOUNT_ID\""
+    }
+  ]
+}

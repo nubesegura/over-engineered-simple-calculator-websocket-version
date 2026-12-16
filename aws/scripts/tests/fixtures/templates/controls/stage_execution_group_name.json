@@ -1,0 +1,19 @@
+{
+  "description": "Execution group name without the API id",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketExecutionLogGroup",
+          "Properties",
+          "LogGroupName"
+        ],
+        "value": {
+          "Fn::Sub": "/aws/apigateway/${EnvironmentType}"
+        }
+      }
+    ]
+  }
+}

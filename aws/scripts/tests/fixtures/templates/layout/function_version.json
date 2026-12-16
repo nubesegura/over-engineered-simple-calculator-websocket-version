@@ -1,0 +1,28 @@
+{
+  "description": "A function version and an alias publication",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateVersion"
+        ],
+        "value": {
+          "Type": "AWS::Lambda::Version",
+          "Properties": {}
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateFunction",
+          "Properties",
+          "AutoPublishAlias"
+        ],
+        "value": "live"
+      }
+    ]
+  }
+}

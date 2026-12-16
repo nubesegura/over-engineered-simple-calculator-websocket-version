@@ -1,0 +1,25 @@
+{
+  "description": "The window assertion accepts 7",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Rules",
+          "ProdInvariants",
+          "Assertions",
+          4,
+          "Assert"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "KmsDeletionWindowDays"
+            },
+            "7"
+          ]
+        }
+      }
+    ]
+  }
+}

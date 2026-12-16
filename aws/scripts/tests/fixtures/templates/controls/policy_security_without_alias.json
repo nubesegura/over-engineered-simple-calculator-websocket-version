@@ -1,0 +1,16 @@
+{
+  "description": "Alias unprotected",
+  "patches": {
+    "policy.security": [
+      {
+        "op": "delete",
+        "path": [
+          "Statement",
+          1,
+          "Resource",
+          1
+        ]
+      }
+    ]
+  }
+}

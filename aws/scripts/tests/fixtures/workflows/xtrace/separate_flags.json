@@ -1,0 +1,11 @@
+{
+  "description": "Tracing after another flag",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "          echo \"Mode: $MODE\"",
+      "new": "          set -e -x\n          echo \"Mode: $MODE\""
+    }
+  ]
+}

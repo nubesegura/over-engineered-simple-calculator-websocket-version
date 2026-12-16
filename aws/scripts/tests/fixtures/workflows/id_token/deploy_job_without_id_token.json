@@ -1,0 +1,11 @@
+{
+  "description": "The deploy job cannot request a token",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "      id-token: write # Required for requesting the JWT for AWS OIDC (this is the only workflow that has it besides destroy-dev.yml)\n",
+      "new": ""
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "description": "Events logs through something else",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsApi",
+          "Properties",
+          "EventConfig",
+          "LogConfig",
+          "CloudWatchLogsRoleArn"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "AlertsTopic",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

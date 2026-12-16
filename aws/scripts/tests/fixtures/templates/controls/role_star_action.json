@@ -1,0 +1,26 @@
+{
+  "description": "dynamodb:* on the idempotency table",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "IdempotencyRecords"
+            }
+          },
+          "Action"
+        ],
+        "value": "dynamodb:*"
+      }
+    ]
+  }
+}

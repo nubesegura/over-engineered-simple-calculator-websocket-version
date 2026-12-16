@@ -1,0 +1,11 @@
+{
+  "description": "Masking is off",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "mask-aws-account-id: \"true\"",
+      "new": "mask-aws-account-id: \"false\""
+    }
+  ]
+}

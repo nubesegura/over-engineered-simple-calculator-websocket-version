@@ -1,0 +1,11 @@
+{
+  "description": "The destroy turns on tracing by option name",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "          echo \"Mode: $MODE\"",
+      "new": "          set -o xtrace\n          echo \"Mode: $MODE\""
+    }
+  ]
+}

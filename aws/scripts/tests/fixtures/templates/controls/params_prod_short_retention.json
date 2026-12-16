@@ -1,0 +1,15 @@
+{
+  "description": "Prod with 14 days",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "LogRetentionDays"
+        ],
+        "value": "14"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A step runs before the IAC_TOOL rejection",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "      # Before checkout, and without printing the value.\n",
+      "new": "      - name: Early step\n        run: echo hi\n      # Before checkout, and without printing the value.\n"
+    }
+  ]
+}

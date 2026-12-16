@@ -1,0 +1,11 @@
+{
+  "description": "support email not required",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "    \"SUPPORT_EMAIL\",\n    \"COGNITO_USER_POOL_ID\",",
+      "new": "    \"COGNITO_USER_POOL_ID\","
+    }
+  ]
+}

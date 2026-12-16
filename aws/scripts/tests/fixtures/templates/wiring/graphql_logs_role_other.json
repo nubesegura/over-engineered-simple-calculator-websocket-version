@@ -1,0 +1,23 @@
+{
+  "description": "GraphQL logs through the data source role",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlApi",
+          "Properties",
+          "LogConfig",
+          "CloudWatchLogsRoleArn"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "GraphQlDataSourceRole",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

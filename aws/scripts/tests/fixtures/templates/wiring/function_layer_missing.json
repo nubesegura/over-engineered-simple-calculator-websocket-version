@@ -1,0 +1,16 @@
+{
+  "description": "Calculate without the core layer",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "CalculateFunction",
+          "Properties",
+          "Layers"
+        ]
+      }
+    ]
+  }
+}

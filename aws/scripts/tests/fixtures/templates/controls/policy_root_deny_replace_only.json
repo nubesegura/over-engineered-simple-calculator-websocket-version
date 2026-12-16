@@ -1,0 +1,18 @@
+{
+  "description": "Delete not denied",
+  "patches": {
+    "policy.root": [
+      {
+        "op": "set",
+        "path": [
+          "Statement",
+          1,
+          "Action"
+        ],
+        "value": [
+          "Update:Replace"
+        ]
+      }
+    ]
+  }
+}

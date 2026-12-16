@@ -1,0 +1,17 @@
+{
+  "description": "AutoDeploy off",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "AutoDeploy"
+        ],
+        "value": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "description": "The publisher is no longer read",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "ThrottlesAlarm",
+          "Properties",
+          "Metrics",
+          {
+            "where": {
+              "Id": "publisher"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

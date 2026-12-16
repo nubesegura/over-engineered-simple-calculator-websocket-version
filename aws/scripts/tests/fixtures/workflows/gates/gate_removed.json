@@ -1,0 +1,11 @@
+{
+  "description": "A job without the gate",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/azure-ci.yml",
+      "old": "    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'\n",
+      "new": ""
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "description": "A protected table is no longer in the template",
+  "patches": {
+    "data": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "IdempotencyTable"
+        ]
+      }
+    ]
+  }
+}

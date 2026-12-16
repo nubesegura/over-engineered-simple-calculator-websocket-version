@@ -1,0 +1,18 @@
+{
+  "description": "A variable removed",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "WsHandlerFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "EVENTS_HTTP_DOMAIN"
+        ]
+      }
+    ]
+  }
+}

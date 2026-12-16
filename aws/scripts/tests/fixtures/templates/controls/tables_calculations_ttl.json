@@ -1,0 +1,20 @@
+{
+  "description": "A time to live on the calculations table",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "Properties",
+          "TimeToLiveSpecification"
+        ],
+        "value": {
+          "AttributeName": "expiration",
+          "Enabled": true
+        }
+      }
+    ]
+  }
+}

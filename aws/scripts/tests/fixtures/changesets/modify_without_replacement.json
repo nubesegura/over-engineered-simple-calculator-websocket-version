@@ -1,0 +1,26 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Modify",
+        "LogicalResourceId": "ApiStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "Replacement": "False",
+        "ChangeSetId": "nested-ApiStack"
+      }
+    }
+  ],
+  "nested": {
+    "nested-ApiStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Modify",
+          "LogicalResourceId": "CalcFunction",
+          "ResourceType": "AWS::Lambda::Function"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A caller comment mentions the approval again",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "stops here, before CI)",
+      "new": "stops here, before CI and the approval)"
+    }
+  ]
+}

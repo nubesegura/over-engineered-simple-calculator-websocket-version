@@ -1,0 +1,19 @@
+{
+  "description": "Wrong contract path",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsDnsNameParameter",
+          "Properties",
+          "Name"
+        ],
+        "value": {
+          "Fn::Sub": "/${Context}/dns"
+        }
+      }
+    ]
+  }
+}

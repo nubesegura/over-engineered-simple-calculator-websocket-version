@@ -1,0 +1,19 @@
+{
+  "description": "A role name without the environment",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateRole",
+          "Properties",
+          "RoleName"
+        ],
+        "value": {
+          "Fn::Sub": "iamr-${StrippedRegion}-${Context}-${Workload}-calculate"
+        }
+      }
+    ]
+  }
+}

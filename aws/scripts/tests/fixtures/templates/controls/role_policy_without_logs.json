@@ -1,0 +1,22 @@
+{
+  "description": "The role policy loses its log writes",
+  "patches": {
+    "ops": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "EventsLogsRolePolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WriteOwnLogGroup"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

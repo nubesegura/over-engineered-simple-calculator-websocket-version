@@ -1,0 +1,172 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Data layer: calculations table (with stream), idempotency table and the dead-letter
+  queue of the operations publisher. Everything is encrypted with the environment key.
+
+Parameters:
+  EnvironmentType:
+    Type: String
+    Description: Environment type
+    AllowedValues: [dev, prod]
+
+  Context:
+    Type: String
+    Description: Workload context acronym
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  Workload:
+    Type: String
+    Description: Workload acronym inside the context
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  StrippedRegion:
+    Type: String
+    Description: Region without dashes, used in resource names (for example useast2)
+    AllowedPattern: ^[a-z]{2}[a-z0-9]{4,12}$
+
+  KmsKeyArn:
+    Type: String
+    Description: ARN of the environment key that encrypts the tables and the queue
+    AllowedPattern: ^arn:[a-z-]+:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$
+
+  TablePointInTimeRecovery:
+    Type: String
+    Description: Point-in-time recovery on the calculations table
+    AllowedValues: ["true", "false"]
+
+  TableDeletionProtection:
+    Type: String
+    Description: Deletion protection on both tables
+    AllowedValues: ["true", "false"]
+
+  TableContributorInsights:
+    Type: String
+    Description: Contributor Insights on the calculations table
+    AllowedValues: ["true", "false"]
+
+Conditions:
+  IsPitrEnabled: !Equals [!Ref TablePointInTimeRecovery, "true"]
+  IsDeletionProtectionEnabled: !Equals [!Ref TableDeletionProtection, "true"]
+  IsContributorInsightsEnabled: !Equals [!Ref TableContributorInsights, "true"]
+
+Resources:
+  CalculationsTable:
+    Type: AWS::DynamoDB::Table
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_28
+            comment: DDB-CKV28-SKIPS - point-in-time recovery is off in dev by design (data is test data); it is required in prod through TablePointInTimeRecovery
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TableName: !Sub "tb-${StrippedRegion}-${Context}-${Workload}-calculations-${EnvironmentType}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref KmsKeyArn
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: !If [IsPitrEnabled, true, false]
+      DeletionProtectionEnabled: !If [IsDeletionProtectionEnabled, true, false]
+      ContributorInsightsSpecification:
+        Enabled: !If [IsContributorInsightsEnabled, true, false]
+
+  IdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_28
+            comment: DDB-CKV28-SKIPS - records expire after 24 hours, so point-in-time recovery has nothing to restore
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TableName: !Sub "tb-${StrippedRegion}-${Context}-${Workload}-idempotency-${EnvironmentType}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiration
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref KmsKeyArn
+      DeletionProtectionEnabled: !If [IsDeletionProtectionEnabled, true, false]
+
+  OpsPublisherDlq:
+    Type: AWS::SQS::Queue
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      QueueName: !Sub "sqs-${StrippedRegion}-${Context}-${Workload}-ops-publisher-dlq-${EnvironmentType}"
+      MessageRetentionPeriod: 1209600
+      KmsMasterKeyId: !Ref KmsKeyArn
+      KmsDataKeyReusePeriodSeconds: 300
+
+  # The publisher role writes through its own IAM statement, so the policy only denies
+  # plain HTTP and allows nothing to any other principal.
+  OpsPublisherDlqPolicy:
+    Type: AWS::SQS::QueuePolicy
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Queues:
+        - !Ref OpsPublisherDlq
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "sqs:*"
+            Resource: !GetAtt OpsPublisherDlq.Arn
+            Condition:
+              Bool:
+                "aws:SecureTransport": "false"
+
+Outputs:
+  CalculationsTableName:
+    Description: Name of the calculations table
+    Value: !Ref CalculationsTable
+
+  CalculationsTableArn:
+    Description: ARN of the calculations table
+    Value: !GetAtt CalculationsTable.Arn
+
+  CalculationsStreamArn:
+    Description: ARN of the calculations table stream
+    Value: !GetAtt CalculationsTable.StreamArn
+
+  IdempotencyTableName:
+    Description: Name of the idempotency table
+    Value: !Ref IdempotencyTable
+
+  IdempotencyTableArn:
+    Description: ARN of the idempotency table
+    Value: !GetAtt IdempotencyTable.Arn
+
+  OpsPublisherDlqArn:
+    Description: ARN of the operations publisher dead-letter queue
+    Value: !GetAtt OpsPublisherDlq.Arn
+
+  OpsPublisherDlqName:
+    Description: Name of the operations publisher dead-letter queue
+    Value: !GetAtt OpsPublisherDlq.QueueName

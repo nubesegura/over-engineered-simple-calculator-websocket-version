@@ -1,0 +1,27 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Modify",
+        "LogicalResourceId": "DataStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "Replacement": "False",
+        "ChangeSetId": "nested-DataStack"
+      }
+    }
+  ],
+  "nested": {
+    "nested-DataStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Modify",
+          "LogicalResourceId": "AlertsEmailSubscription",
+          "ResourceType": "AWS::SNS::Subscription",
+          "Replacement": "True"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "description": "A second Allow on the topic",
+  "patches": {
+    "ops": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "AlertsTopicPolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement"
+        ],
+        "value": {
+          "Sid": "Open",
+          "Effect": "Allow",
+          "Principal": "*",
+          "Action": "sns:Subscribe",
+          "Resource": {
+            "Ref": "AlertsTopic"
+          }
+        }
+      }
+    ]
+  }
+}

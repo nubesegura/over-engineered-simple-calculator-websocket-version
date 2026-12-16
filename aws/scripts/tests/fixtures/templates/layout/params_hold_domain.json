@@ -1,0 +1,15 @@
+{
+  "description": "A host name in a file",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "WsDomainName"
+        ],
+        "value": "ws.example.invalid"
+      }
+    ]
+  }
+}

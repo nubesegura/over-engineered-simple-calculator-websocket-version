@@ -1,0 +1,11 @@
+{
+  "description": "echo actual account",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "        echo \"::add-mask::$ACTUAL_ACCOUNT\"\n",
+      "new": "        echo \"::add-mask::$ACTUAL_ACCOUNT\"\n        echo \"account $ACTUAL_ACCOUNT\"\n"
+    }
+  ]
+}

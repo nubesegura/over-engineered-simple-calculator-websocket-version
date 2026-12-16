@@ -1,0 +1,24 @@
+{
+  "description": "The log reader without the logs service limit",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "OperatorLogRead"
+            }
+          },
+          "Condition",
+          "StringEquals"
+        ]
+      }
+    ]
+  }
+}

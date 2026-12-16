@@ -1,0 +1,27 @@
+{
+  "description": "DescribeKey merged into the Decrypt statement",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "OperatorLogRead"
+            }
+          },
+          "Action"
+        ],
+        "value": [
+          "kms:Decrypt",
+          "kms:DescribeKey"
+        ]
+      }
+    ]
+  }
+}

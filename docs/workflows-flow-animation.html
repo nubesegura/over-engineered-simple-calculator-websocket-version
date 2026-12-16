@@ -1,0 +1,4192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WebSocket version: GitHub Actions pipelines</title>
+<style>
+:root{--bg:#f3f2f1;--panel:#fff;--ink:#242424;--mute:#605e5c;--line:#c8c6c4;--wire:#8a8886;--blue:#0078d4;--ok:#107c10;--bad:#c50f1f;--wait:#9a5b00;--skip:#8a8886;--soft:#eaf3fb;--softbad:#fdecee}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1a19;--panel:#292827;--ink:#f3f2f1;--mute:#b8b5b2;--line:#4a4846;--wire:#8a8886;--blue:#4fa9ee;--ok:#54b054;--bad:#f1707b;--wait:#f0a842;--skip:#979593;--soft:#12354f;--softbad:#4a2024}}
+:root[data-theme=dark]{--bg:#1b1a19;--panel:#292827;--ink:#f3f2f1;--mute:#b8b5b2;--line:#4a4846;--wire:#8a8886;--blue:#4fa9ee;--ok:#54b054;--bad:#f1707b;--wait:#f0a842;--skip:#979593;--soft:#12354f;--softbad:#4a2024}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid var(--line);border-radius:3px;padding:4px 11px}
+button:hover{border-color:var(--blue)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header{background:var(--panel);padding:13px 20px 0;border-bottom:1px solid var(--line)}
+h1{font-size:19px;font-weight:600;margin:0}.sub{color:var(--mute);margin:2px 0 8px}
+.views{display:flex;gap:4px;align-items:center}.views [role=tab]{border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 10px}
+.views [aria-selected=true]{border-color:var(--blue);font-weight:600}.views .sp{flex:1}
+main{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:80vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:10px}
+nav h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:12px 6px 4px}
+nav button{display:block;width:100%;text-align:left;border:0;padding:6px 8px;border-left:3px solid transparent}
+nav button[aria-current=true]{background:var(--soft);border-left-color:var(--blue);font-weight:600}
+section{padding:14px 18px;min-width:0}
+.desc{max-width:105ch;margin:2px 0 10px}h3{margin:0;font-size:17px}
+.ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ctl .pos{color:var(--mute);margin-left:6px}
+.cap{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--blue);padding:8px 12px;margin-bottom:10px;min-height:56px}
+.cap b{display:block}
+.view{overflow:auto;border:1px solid var(--line);background:var(--bg);max-height:76vh;overscroll-behavior:contain}
+.all .view{max-height:none}.sizer{position:relative}.canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.canvas svg{position:absolute;left:0;top:0}
+.zone{position:absolute;border:1px dashed var(--wire)}.zone>span{position:absolute;left:20px;top:14px;font-weight:600;font-size:15px}
+.frame{position:absolute;border:1px dashed var(--fc);border-radius:4px;background:color-mix(in srgb,var(--fc) 6%,transparent)}
+.frame>span{position:absolute;left:10px;top:3px;font-size:11.5px;color:var(--fc);font-weight:600;white-space:nowrap}
+.trig{position:absolute;background:var(--panel);border:1px solid var(--wire);border-radius:22px;overflow:hidden;box-shadow:0 2px 5px #0002}
+.trig .top{padding:16px 18px 11px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--panel))}
+.trig .top b{font-size:15px;font-weight:600}.trig .low{padding:10px 18px;font-size:12.5px;overflow-wrap:anywhere}
+.trig .low i{font-style:normal;display:block;color:var(--mute);margin-top:6px;font-size:11.5px}
+.card{position:absolute;background:var(--panel);border:1px solid var(--wire);border-top:5px solid var(--st);box-shadow:0 2px 5px #0002;padding:0;text-align:left;border-radius:0;display:block;cursor:pointer;overflow:visible}
+.card .hd{height:101px;padding:7px 12px 0;border-bottom:1px solid var(--line)}
+.card .nm{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.card .stt{color:var(--st);display:block;font-size:12.5px;height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:color-mix(in srgb,var(--fc) 14%,var(--panel));border:1px solid var(--fc);color:var(--ink);font:600 12px/18px Consolas,monospace;padding:0 7px;border-radius:9px}
+.card .jb{display:block;color:var(--mute);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk{display:flex;gap:6px;height:20px;line-height:20px;padding:0 10px;font-size:12px;white-space:nowrap}
+.tk span:last-child{overflow:hidden;text-overflow:ellipsis}.tk .ic{width:14px;flex:none;text-align:center;font-weight:700}
+.tk.ok .ic{color:var(--ok)}.tk.run{background:var(--soft)}.tk.run .ic{color:var(--blue)}.tk.bad{background:var(--softbad)}.tk.bad .ic{color:var(--bad)}.tk.skip{color:var(--skip)}.tk.skip span:last-child{text-decoration:line-through}
+.card.pending{--st:var(--line)}.card.ok{--st:var(--ok)}.card.run{--st:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 35%,transparent)}.card.bad{--st:var(--bad)}.card.skip{--st:var(--skip);opacity:.72}.card.wait{--st:var(--wait)}
+.card.pending .stt{color:var(--mute)}
+.gate{position:absolute;left:-26px;top:38px;width:30px;height:30px;border-radius:50%;background:var(--panel);border:2px solid var(--wait);display:grid;place-items:center}
+.gate svg{position:static;width:17px;height:17px}
+.wire{fill:none;stroke:var(--wire);stroke-width:1.6}.wire.run{stroke:var(--blue);stroke-width:2.6;stroke-dasharray:7 5;animation:m .6s linear infinite}.wire.ok{stroke:var(--ok);stroke-width:2}.wire.off{stroke-dasharray:3 4;opacity:.6}
+@keyframes m{to{stroke-dashoffset:-12}}
+@media (prefers-reduced-motion:reduce){.wire.run{animation:none}}
+aside{background:var(--panel);border:1px solid var(--line);margin-top:10px;padding:12px 14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600}
+code{font:12px Consolas,monospace;overflow-wrap:anywhere}
+details{background:var(--panel);border:1px solid var(--line);margin-bottom:8px;padding:8px 12px;overflow-x:auto}summary{cursor:pointer}
+.lg{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:12px;margin:8px 0}.lg b{font-weight:700}
+.allitem{margin-bottom:26px}
+.mute{color:var(--mute)}
+@media (max-width:800px){main{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line);max-height:34vh;overflow:auto}section{padding:12px 16px}}
+@media print{nav,.ctl,.views{display:none}main{display:block}.view{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+<header><h1 id="h"></h1><div class="sub" id="sub"></div><div class="views" role="tablist" id="views"></div></header>
+<main><nav id="nav" aria-label="Scenarios"></nav><section id="sec"></section></main>
+<script>
+const DATA = {
+ "title": "WebSocket version: GitHub Actions pipelines",
+ "subtitle": "Six workflows: CI, Deploy DEV, Deploy PROD, the reusable deployment, Destroy DEV and the custom rules scan",
+ "asOf": "2026-12-02",
+ "source": ".github/workflows/*.yml, scripts/smoke_events_realtime.py and the custom Checkov rules tool at its pinned commit (working tree, develop)",
+ "files": {
+  "ci.yml": {
+   "role": "Quality gates: Python code, CLI, scripts and the SAM template. It never touches AWS.",
+   "triggers": [
+    "pull request to develop or main",
+    "called by deploy-dev.yml and deploy-prod.yml"
+   ],
+   "calls": []
+  },
+  "deploy-dev.yml": {
+   "role": "Entry point of dev: runs CI, then the reusable deployment with environment dev when the run is manual or DEPLOY_ON_PUSH is 'true'.",
+   "triggers": [
+    "push to develop: CI only, unless the repository variable DEPLOY_ON_PUSH is 'true'",
+    "manual (no inputs): CI, then always the deployment; it refuses any branch but develop"
+   ],
+   "calls": [
+    "ci.yml",
+    "deploy.yml"
+   ]
+  },
+  "deploy-prod.yml": {
+   "role": "Entry point of prod: runs CI, then the reusable deployment with environment prod when the run is manual or DEPLOY_ON_PUSH is 'true'. No required reviewers (not available in this organization); the prod environment admits main only.",
+   "triggers": [
+    "push to main: CI only, unless the repository variable DEPLOY_ON_PUSH is 'true'",
+    "manual (no inputs): CI, then always the deployment; it refuses any branch but main"
+   ],
+   "calls": [
+    "ci.yml",
+    "deploy.yml"
+   ]
+  },
+  "deploy.yml": {
+   "role": "The reusable deployment of one environment (one job): guards and the prod guard, OIDC login, read-only prerequisite checks (shared Cognito pool, ws certificate), sam build, sam deploy, post-deploy checks and the smoke test.",
+   "triggers": [
+    "called by deploy-dev.yml (dev) and deploy-prod.yml (prod)"
+   ],
+   "calls": []
+  },
+  "destroy-dev.yml": {
+   "role": "Manual teardown of the dev stack: plan by default, typed confirmation to destroy. prod has no destroy workflow.",
+   "triggers": [
+    "manual (inputs mode, confirm), from develop only"
+   ],
+   "calls": []
+  },
+  "custom-rules-scan.yml": {
+   "role": "Organization custom Checkov rules on template.yaml: runs the rules tool of the rules repository at v1.2.1. Separate from the deploys: nothing waits for it; it blocks a merge only if it is a required status check.",
+   "triggers": [
+    "pull request to develop or main",
+    "push to develop or main"
+   ],
+   "calls": []
+  }
+ },
+ "stages": {
+  "ci_pin": {
+   "file": "ci.yml",
+   "job": "pin-check",
+   "name": "Actions pinned by SHA",
+   "meta": "ubuntu-latest, 5 min; concurrency ci-<ref>; a newer pull request run cancels the older, a run that gates a deployment is never cancelled",
+   "summary": "Refuses any workflow that uses an action by tag or branch instead of a 40-character commit SHA.",
+   "tasks": [
+    {
+     "t": "Check out",
+     "do": "Gets the code without keeping the token.",
+     "steps": [
+      "actions/checkout"
+     ],
+     "lines": [
+      26
+     ]
+    },
+    {
+     "t": "Refuse unpinned actions",
+     "do": "grep over .github/workflows: a pin placeholder or a uses: line without @<40 hex> (local ./ paths exempt) fails the job.",
+     "steps": [
+      "Fail on unresolved SHA placeholders or unpinned actions"
+     ],
+     "lines": [
+      29
+     ]
+    }
+   ]
+  },
+  "ci_py": {
+   "file": "ci.yml",
+   "job": "python",
+   "name": "Python quality",
+   "meta": "ubuntu-latest, 15 min, Python 3.13; concurrency ci-<ref>; a newer pull request run cancels the older, a run that gates a deployment is never cancelled",
+   "summary": "Lint, types, import rules and tests of calc_core, the four Lambda handlers, the CLI and the repository scripts, plus the token-logging tripwire. No AWS access.",
+   "tasks": [
+    {
+     "t": "Check out, set up Python 3.13",
+     "do": "Gets the code and Python 3.13 (the Lambda runtime is 3.14; the code is pure Python).",
+     "steps": [
+      "actions/checkout",
+      "actions/setup-python"
+     ],
+     "lines": [
+      45,
+      48
+     ]
+    },
+    {
+     "t": "Install pinned dependencies",
+     "do": "pip 26.2.1, src/backend/requirements-dev.txt, moto for Cognito, PyYAML 6.0.3, PyJWT for the authorizer, and calc_core and the CLI in editable mode.",
+     "steps": [
+      "Install pinned dependencies"
+     ],
+     "lines": [
+      51
+     ]
+    },
+    {
+     "t": "Run ruff (lint, format)",
+     "do": "ruff check and ruff format --check on src/backend, scripts and tests.",
+     "steps": [
+      "Ruff"
+     ],
+     "lines": [
+      60
+     ]
+    },
+    {
+     "t": "Run mypy, check imports",
+     "do": "Strict type check of calc_core, then lint-imports: domain and application must not import boto3, botocore, Powertools or typer, nor the outer layers.",
+     "steps": [
+      "Mypy (strict)",
+      "Import contracts"
+     ],
+     "lines": [
+      64,
+      67
+     ]
+    },
+    {
+     "t": "Test core and handlers",
+     "do": "pytest of calc_core and the calculate, ws_authorizer, ws_handler and ops_publisher handlers; coverage under 85 percent fails.",
+     "steps": [
+      "Pytest with coverage (calc_core and handler, minimum 85 percent)"
+     ],
+     "lines": [
+      70
+     ]
+    },
+    {
+     "t": "Lint and type-check the CLI",
+     "do": "ruff check, ruff format --check and mypy in src/cli.",
+     "steps": [
+      "CLI ruff",
+      "CLI mypy"
+     ],
+     "lines": [
+      73,
+      78
+     ]
+    },
+    {
+     "t": "Test the CLI",
+     "do": "pytest in src/cli (calc and calc-ops).",
+     "steps": [
+      "CLI pytest"
+     ],
+     "lines": [
+      81
+     ]
+    },
+    {
+     "t": "Test and type-check scripts",
+     "do": "pytest tests/unit and scripts/e2e/tests (check scripts, template render, parameter overrides, and the --check of the two diagram pages), then mypy --strict on the deployment and check scripts.",
+     "steps": [
+      "Pytest of repository scripts",
+      "Mypy (strict) of the deployment and check scripts"
+     ],
+     "lines": [
+      84,
+      86
+     ]
+    },
+    {
+     "t": "Check no token is logged",
+     "do": "scripts/check_token_logging.py: the access log format and the $connect functions must never log the token, the query string or the Authorization header.",
+     "steps": [
+      "No token or query string in the access log format or the log statements"
+     ],
+     "lines": [
+      88
+     ]
+    }
+   ]
+  },
+  "ci_iac": {
+   "file": "ci.yml",
+   "job": "iac",
+   "name": "IaC checks",
+   "meta": "ubuntu-latest, 15 min, Python 3.13; concurrency ci-<ref>; a newer pull request run cancels the older, a run that gates a deployment is never cancelled",
+   "summary": "Checks template.yaml offline: cfn-lint, sam validate, the inline Events handler copy and checkov.",
+   "tasks": [
+    {
+     "t": "Check out, set up Python 3.13",
+     "do": "Gets the code and Python 3.13.",
+     "steps": [
+      "actions/checkout",
+      "actions/setup-python"
+     ],
+     "lines": [
+      97,
+      100
+     ]
+    },
+    {
+     "t": "Install cfn-lint, SAM, checkov",
+     "do": "cfn-lint 1.53.3 and SAM CLI 1.166.2; checkov 3.3.23 in its own virtual environment (its boto3 pin conflicts with SAM).",
+     "steps": [
+      "Install IaC tools"
+     ],
+     "lines": [
+      103
+     ]
+    },
+    {
+     "t": "Run cfn-lint",
+     "do": "cfn-lint template.yaml.",
+     "steps": [
+      "cfn-lint"
+     ],
+     "lines": [
+      111
+     ]
+    },
+    {
+     "t": "Run sam validate --lint",
+     "do": "Offline validation in us-east-2 with dummy credentials (the translator only needs a region).",
+     "steps": [
+      "sam validate"
+     ],
+     "lines": [
+      113
+     ]
+    },
+    {
+     "t": "Compare inline Events handler",
+     "do": "The CodeHandlers block of the ops namespace in template.yaml must equal appsync/events/ops_handlers.js (sam package does not upload that code).",
+     "steps": [
+      "Events handler copy matches the template"
+     ],
+     "lines": [
+      119
+     ]
+    },
+    {
+     "t": "Run checkov",
+     "do": "checkov on template.yaml (CloudFormation); a finding without a documented skip fails.",
+     "steps": [
+      "checkov"
+     ],
+     "lines": [
+      138
+     ]
+    }
+   ]
+  },
+  "d_guard": {
+   "file": "deploy.yml",
+   "job": "deploy",
+   "name": "Guards before AWS",
+   "meta": "ubuntu-latest, 30 min, environment: dev|prod, concurrency deploy-<env> (never cancelled); runs only if the caller allows it: manual run, or push with DEPLOY_ON_PUSH == 'true'",
+   "summary": "Refuses a wrong branch, a missing setting or a forbidden Cognito setting before any AWS call.",
+   "tasks": [
+    {
+     "t": "Check branch matches env",
+     "do": "Only develop may deploy dev and only main may deploy prod; any other pair stops the job.",
+     "steps": [
+      "Validate branch for the environment"
+     ],
+     "lines": [
+      35
+     ]
+    },
+    {
+     "t": "Check variable and secrets",
+     "do": "AWS_REGION, ROLE_ARN and AWS_ACCOUNT_ID must exist in the GitHub environment, and AWS_REGION must be us-east-2 (the names carry useast2).",
+     "steps": [
+      "Validate environment configuration"
+     ],
+     "lines": [
+      45
+     ]
+    },
+    {
+     "t": "Check out, set up Python 3.14",
+     "do": "Gets the code and Python 3.14, the Lambda runtime that sam build needs.",
+     "steps": [
+      "actions/checkout",
+      "actions/setup-python"
+     ],
+     "lines": [
+      64,
+      68
+     ]
+    },
+    {
+     "t": "Build the override list",
+     "do": "parameters/<env>.json must say EnvType <env>; scripts/param_overrides.py adds the allowed keys of the file (CognitoMode, AcceptQueryToken, WsBaseDomain). dev in shared mode adds the pool and client ids of the variables COGNITO_USER_POOL_ID and COGNITO_APP_CLIENT_ID, checked and masked.",
+     "steps": [
+      "Read the environment parameters"
+     ],
+     "lines": [
+      72
+     ]
+    },
+    {
+     "t": "Prod guard (shared pool)",
+     "do": "scripts/check_prod_cognito_guard.py: outside dev, shared mode, a Cognito id, the ws custom domain or AcceptQueryToken true stop the job (ALLOW_PROD_SHARED_POOL is never set); bad keys or values fail everywhere.",
+     "steps": [
+      "Prod guard (no shared Cognito pool outside dev)"
+     ],
+     "lines": [
+      129
+     ]
+    },
+    {
+     "t": "Install SAM CLI",
+     "do": "pip 26.2.1, aws-sam-cli 1.166.2 and websockets 17.2 (for the real-time smoke check).",
+     "steps": [
+      "Install SAM CLI"
+     ],
+     "lines": [
+      139
+     ]
+    }
+   ]
+  },
+  "d_login": {
+   "file": "deploy.yml",
+   "job": "deploy",
+   "name": "Login and prerequisites",
+   "meta": "ubuntu-latest, 30 min, environment: dev|prod, concurrency deploy-<env> (never cancelled); runs only if the caller allows it: manual run, or push with DEPLOY_ON_PUSH == 'true'",
+   "summary": "Logs in with OIDC, checks the account, then reads (never writes) what other repositories must have deployed first.",
+   "tasks": [
+    {
+     "t": "Log in to AWS (OIDC)",
+     "do": "Assumes the role of secret ROLE_ARN with a short-lived token (session gha-oecalc-ws-deploy-<env>). The role is not created by this repository.",
+     "steps": [
+      "aws-actions/configure-aws-credentials"
+     ],
+     "lines": [
+      144
+     ]
+    },
+    {
+     "t": "Check AWS account",
+     "do": "sts get-caller-identity must return AWS_ACCOUNT_ID; the account number is masked in the log.",
+     "steps": [
+      "Verify target AWS account"
+     ],
+     "lines": [
+      150
+     ]
+    },
+    {
+     "t": "Check the shared pool exists",
+     "do": "Shared mode only (dev): describe-user-pool and list-user-pool-clients must find the pool and the client of the webpage stack stk-useast2-oecalc-auth-<env>; own mode prints nothing to check.",
+     "steps": [
+      "Check the shared Cognito pool exists (dev, shared mode)"
+     ],
+     "lines": [
+      164
+     ]
+    },
+    {
+     "t": "Check the ws certificate",
+     "do": "Only with WsBaseDomain (dev): the ARN in SSM /oecalc/<env>/ws-certificate-arn (shared-resources) must be a us-east-2 ACM certificate, ISSUED, covering ws.<domain>; it is masked and passed to sam deploy.",
+     "steps": [
+      "Check the ws certificate covers the ws host (dev)"
+     ],
+     "lines": [
+      191
+     ]
+    }
+   ]
+  },
+  "d_ship": {
+   "file": "deploy.yml",
+   "job": "deploy",
+   "name": "Build and deploy (SAM)",
+   "meta": "ubuntu-latest, 30 min, environment: dev|prod, concurrency deploy-<env> (never cancelled); runs only if the caller allows it: manual run, or push with DEPLOY_ON_PUSH == 'true'",
+   "summary": "Decides the deletion protection from the stack state, builds and deploys the one stack of the environment.",
+   "tasks": [
+    {
+     "t": "Decide deletion protection",
+     "do": "describe-stacks: not found means false; ROLLBACK_COMPLETE or *_IN_PROGRESS stops the job; otherwise the variable ENABLE_DELETION_PROTECTION (default false). dev is always false.",
+     "steps": [
+      "Decide deletion protection (off until ENABLE_DELETION_PROTECTION is \"true\"; prod only)"
+     ],
+     "lines": [
+      232
+     ]
+    },
+    {
+     "t": "Run sam build",
+     "do": "Builds the four functions and the calc_core layer (Makefile target build-CoreLayer), arm64.",
+     "steps": [
+      "sam build"
+     ],
+     "lines": [
+      258
+     ]
+    },
+    {
+     "t": "Run sam deploy",
+     "do": "Adds DeletionProtection and WsCertificateArn to the override list, runs the prod guard a second time on the final list, then sam deploy --config-env <env> without confirmation. An empty change set is not an error.",
+     "steps": [
+      "sam deploy"
+     ],
+     "lines": [
+      261
+     ]
+    }
+   ]
+  },
+  "d_smoke": {
+   "file": "deploy.yml",
+   "job": "deploy",
+   "name": "Post-deploy checks",
+   "meta": "ubuntu-latest, 30 min, environment: dev|prod, concurrency deploy-<env> (never cancelled); runs only if the caller allows it: manual run, or push with DEPLOY_ON_PUSH == 'true'",
+   "summary": "Read-only checks of the deployed stack: the authorizer identity source (dev), the ws custom domain (when it exists), then the smoke test (set -euo pipefail) that every public endpoint refuses a caller without credentials.",
+   "tasks": [
+    {
+     "t": "Authorizer has no identity src",
+     "do": "dev with AcceptQueryToken true: get-authorizers piped to scripts/check_authorizer_identity.py; an identity source left in place would refuse every query-token connect.",
+     "steps": [
+      "Check the authorizer has no identity source"
+     ],
+     "if": "environment is dev",
+     "lines": [
+      279
+     ]
+    },
+    {
+     "t": "Check the ws custom domain",
+     "do": "Only when the output WebSocketCustomUrl exists: scripts/check_custom_domain.py needs 401 or 403 on an anonymous upgrade to wss://ws.<domain> (DNS retried) and prints the status of api.<domain>.",
+     "steps": [
+      "Check the ws custom domain"
+     ],
+     "lines": [
+      298
+     ]
+    },
+    {
+     "t": "Check stack outputs",
+     "do": "UserPoolId, UserPoolClientId, GraphQlUrl, TableCalculations, WebSocketUrl, EventsHttpDomain and EventsRealtimeDomain must exist.",
+     "steps": [
+      "Smoke test (read only)"
+     ],
+     "lines": [
+      322
+     ]
+    },
+    {
+     "t": "Check calculate function",
+     "do": "lambda get-function: fnc-useast2-oecalc-ws-calculate-<env> must be Active, python3.14, arm64.",
+     "steps": [
+      "Smoke test (read only)"
+     ],
+     "lines": [
+      322
+     ]
+    },
+    {
+     "t": "GraphQL without token: 401",
+     "do": "POST { __typename } to GraphQlUrl without Authorization must answer HTTP 401.",
+     "steps": [
+      "Smoke test (read only)"
+     ],
+     "lines": [
+      322
+     ]
+    },
+    {
+     "t": "WebSocket anonymous: refused",
+     "do": "An upgrade request to WebSocketUrl without Authorization must answer 401 or 403.",
+     "steps": [
+      "Smoke test (read only)"
+     ],
+     "lines": [
+      322
+     ]
+    },
+    {
+     "t": "Unsigned publish: refused",
+     "do": "POST to https://<events http domain>/event without SigV4 must answer 401 or 403.",
+     "steps": [
+      "Smoke test (read only)"
+     ],
+     "lines": [
+      322
+     ]
+    },
+    {
+     "t": "Events real-time refuses",
+     "do": "scripts/smoke_events_realtime.py sends connection_init without auth and requires connection_error or a close.",
+     "steps": [
+      "Smoke test (read only)"
+     ],
+     "lines": [
+      322
+     ]
+    },
+    {
+     "t": "Write the job summary",
+     "do": "Stack, deletion protection and each smoke result in the run summary.",
+     "steps": [
+      "Smoke test (read only)"
+     ],
+     "lines": [
+      322
+     ]
+    }
+   ]
+  },
+  "x_guard": {
+   "file": "destroy-dev.yml",
+   "job": "destroy",
+   "name": "Guards and AWS login",
+   "meta": "ubuntu-latest, 90 min, environment: dev, concurrency deploy-dev (shared with the dev deployment)",
+   "summary": "Checks the branch, the typed confirmation and the dev settings, then logs in and checks the account.",
+   "tasks": [
+    {
+     "t": "Check branch and confirmation",
+     "do": "Only develop; in mode destroy, confirm must equal the repository name.",
+     "steps": [
+      "Validate the request"
+     ],
+     "lines": [
+      44
+     ]
+    },
+    {
+     "t": "Check variable and secrets",
+     "do": "AWS_REGION, ROLE_ARN and AWS_ACCOUNT_ID must exist in the dev environment; AWS_REGION must be us-east-2.",
+     "steps": [
+      "Validate environment configuration"
+     ],
+     "lines": [
+      60
+     ]
+    },
+    {
+     "t": "Log in to AWS (OIDC)",
+     "do": "Assumes the dev deployment role (session gha-oecalc-ws-destroy-dev).",
+     "steps": [
+      "aws-actions/configure-aws-credentials"
+     ],
+     "lines": [
+      75
+     ]
+    },
+    {
+     "t": "Check AWS account",
+     "do": "The caller account must be AWS_ACCOUNT_ID of dev; it is masked in the log.",
+     "steps": [
+      "Verify target AWS account"
+     ],
+     "lines": [
+      81
+     ]
+    }
+   ]
+  },
+  "x_run": {
+   "file": "destroy-dev.yml",
+   "job": "destroy",
+   "name": "Plan and destroy dev",
+   "meta": "ubuntu-latest, 90 min, environment: dev, concurrency deploy-dev (shared with the dev deployment)",
+   "summary": "Always lists what would go; deletes stk-useast2-oecalc-ws-dev only in mode destroy. The SAM artifact bucket is shared and kept.",
+   "tasks": [
+    {
+     "t": "List what would be deleted",
+     "do": "Reads the stack status and writes every resource (type, logical and physical id) in the summary. Read-only.",
+     "steps": [
+      "List what would be deleted"
+     ],
+     "lines": [
+      92
+     ]
+    },
+    {
+     "t": "Check protection is off",
+     "do": "The user pool and the calculations table must have deletion protection off; otherwise stop before CloudFormation would end in DELETE_FAILED.",
+     "steps": [
+      "Check deletion protection is off"
+     ],
+     "if": "mode is destroy and the stack exists",
+     "lines": [
+      118
+     ]
+    },
+    {
+     "t": "Delete the stack",
+     "do": "delete-stack, then wait for stack-delete-complete.",
+     "steps": [
+      "Delete the stack"
+     ],
+     "if": "mode is destroy and the stack exists",
+     "lines": [
+      133
+     ]
+    },
+    {
+     "t": "Verify the stack is gone",
+     "do": "describe-stacks must say the stack is not found; the result goes to the summary.",
+     "steps": [
+      "Verify the stack is gone"
+     ],
+     "if": "mode is destroy",
+     "lines": [
+      140
+     ]
+    }
+   ]
+  },
+  "cr_scan": {
+   "file": "custom-rules-scan.yml",
+   "job": "custom-rules-scan",
+   "name": "Custom rules scan",
+   "meta": "ubuntu-latest, 15 min; runs the custom Checkov rules tool (pinned by commit)",
+   "summary": "Scans the repository root (template.yaml) with only the organization custom Checkov controls of the target environment and blocks on a failure without a valid exception. No AWS access; no deploy workflow waits for it.",
+   "tasks": [
+    {
+     "t": "Check out this repository",
+     "do": "Gets this repository into app/, without keeping the credentials.",
+     "steps": [
+      "Check out this repository"
+     ],
+     "lines": [
+      31
+     ]
+    },
+    {
+     "t": "Check out rules (read token)",
+     "do": "Clones the private rules repository at the pinned commit of v1.2.1 with the secret CHECKOV_RULES_READ_TOKEN; a missing or invalid token fails here.",
+     "steps": [
+      "Check out the rules"
+     ],
+     "lines": [
+      37
+     ]
+    },
+    {
+     "t": "Set up Python 3.12",
+     "do": "Python 3.12 with the pip cache of the rules requirements.",
+     "steps": [
+      "Set up Python"
+     ],
+     "lines": [
+      46
+     ]
+    },
+    {
+     "t": "Install Checkov 3.4.12",
+     "do": "pip install of the requirements of the rules repository (Checkov 3.4.12).",
+     "steps": [
+      "Install Checkov"
+     ],
+     "lines": [
+      53
+     ]
+    },
+    {
+     "t": "Resolve the environment",
+     "do": "custom_scan resolve-env: on a pull request the target branch decides, on a push the pushed branch. develop = dev, main = prod. Another branch would use dev with a notice, but these triggers only start on develop and main.",
+     "steps": [
+      "Resolve the environment"
+     ],
+     "lines": [
+      56
+     ]
+    },
+    {
+     "t": "Scan with env controls only",
+     "do": "custom_scan scan runs Checkov on the repository root (SCAN_DIRECTORY .) with only the custom controls of the environment (dev: SC-AWS-S3-001, 003; prod: 001 to 004); built-in checks do not run. template.yaml has no S3 bucket, so today nothing matches. A file Checkov cannot parse stops the scan with an error.",
+     "steps": [
+      "Scan with the custom rules"
+     ],
+     "lines": [
+      79
+     ]
+    },
+    {
+     "t": "Match central exceptions",
+     "do": "A FAILED result, or a REJECTED-SKIP (an inline Checkov skip is not accepted), becomes EXCEPTED only with a valid entry in exceptions.yaml of the rules repository at the pinned commit; an expired entry blocks again.",
+     "steps": [
+      "Scan with the custom rules"
+     ],
+     "lines": [
+      79
+     ]
+    },
+    {
+     "t": "Write summary, give verdict",
+     "do": "Job summary with the rules version, branch, environment and PASSED / FAILED / EXCEPTED / REJECTED-SKIP counts; any FAILED or REJECTED-SKIP left fails the job. No applicable control or no matching resource is green.",
+     "steps": [
+      "Scan with the custom rules"
+     ],
+     "lines": [
+      79
+     ]
+    }
+   ]
+  }
+ },
+ "scenarios": [
+  {
+   "id": "pr-ok",
+   "group": "Pull requests (CI)",
+   "title": "Pull request, all green",
+   "desc": "A pull request to develop or main (opened or updated). A pull request to any other branch starts nothing: ci.yml has no push trigger of its own.",
+   "result": "All three gates green. Nothing is deployed; the merge decides what happens next.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-pin",
+   "group": "Pull requests (CI)",
+   "title": "Unpinned action",
+   "desc": "A workflow uses an action by tag (for example @v4) or keeps a pin placeholder.",
+   "result": "Red; the other two jobs still finish.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 1,
+     "note": "The grep finds the line and prints it."
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-ruff",
+   "group": "Pull requests (CI)",
+   "title": "Lint or format fails",
+   "desc": "ruff finds a rule violation or an unformatted file in src/backend, scripts or tests.",
+   "result": "Red; the later Python tasks do not run.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 2,
+     "note": "ruff fails; mypy, the tests and the CLI checks are skipped."
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-imports",
+   "group": "Pull requests (CI)",
+   "title": "Layer rule broken",
+   "desc": "The domain or the application layer of calc_core imports boto3, Powertools, typer or an outer layer.",
+   "result": "Red.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 3,
+     "note": "lint-imports reports the broken contract."
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-tests",
+   "group": "Pull requests (CI)",
+   "title": "Backend tests or coverage fail",
+   "desc": "A test of calc_core or of a Lambda handler fails, or coverage drops under 85 percent.",
+   "result": "Red; the CLI and script checks do not run.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 4,
+     "note": "pytest fails or --cov-fail-under=85 stops it."
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-cli",
+   "group": "Pull requests (CI)",
+   "title": "CLI tests fail",
+   "desc": "A test of calc or calc-ops in src/cli fails.",
+   "result": "Red.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 6,
+     "note": "CLI pytest fails."
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-pages",
+   "group": "Pull requests (CI)",
+   "title": "A diagram page is stale",
+   "desc": "A workflow, template.yaml or a scene changed but docs/workflows-flow-animation.html or docs/architecture-scenarios.html was not rebuilt.",
+   "result": "Red until the page is regenerated with its build.py and committed.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 7,
+     "note": "tests/unit runs build.py --check of both pages; a stale page fails."
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-token",
+   "group": "Pull requests (CI)",
+   "title": "A log could leak the token",
+   "desc": "An access log format, a log statement of the $connect functions or a logger setting could write the token, the query string or the Authorization header.",
+   "result": "Red: the token may travel in the URL in dev, so nothing may log it.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 8,
+     "note": "check_token_logging.py prints the findings."
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml"
+    }
+   ]
+  },
+  {
+   "id": "pr-cfn",
+   "group": "Pull requests (CI)",
+   "title": "Template breaks cfn-lint",
+   "desc": "template.yaml breaks a cfn-lint rule.",
+   "result": "Red; sam validate, the handler copy check and checkov do not run.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 2,
+     "note": "cfn-lint fails."
+    }
+   ]
+  },
+  {
+   "id": "pr-copy",
+   "group": "Pull requests (CI)",
+   "title": "Events handler copies differ",
+   "desc": "appsync/events/ops_handlers.js was edited without the inline CodeHandlers copy in template.yaml (or the reverse).",
+   "result": "Red: the deployed namespace would run other code than the reviewed file.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 4,
+     "note": "The inline block and the file differ."
+    }
+   ]
+  },
+  {
+   "id": "pr-checkov",
+   "group": "Pull requests (CI)",
+   "title": "checkov finding",
+   "desc": "A template change raises a checkov check that has no documented skip.",
+   "result": "Red.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml",
+     "outcome": "failed",
+     "failAt": 5,
+     "note": "checkov fails."
+    }
+   ]
+  },
+  {
+   "id": "pr-cancel",
+   "group": "Pull requests (CI)",
+   "title": "Newer push cancels the run",
+   "desc": "A second push to the same pull request while its CI runs (cancel-in-progress is true only for pull requests).",
+   "result": "Cancelled; the newer run gives the verdict. Where the cut falls is illustrative.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop or main",
+    "ref": "feature branch",
+    "inputs": [],
+    "entry": "ci.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "ci.yml",
+     "outcome": "canceled",
+     "note": "Cancelled: a newer push to the same pull request started a new run.",
+     "skip": [
+      1
+     ]
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "ci.yml",
+     "outcome": "canceled",
+     "note": "Cancelled: a newer push to the same pull request started a new run.",
+     "skip": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "ci.yml",
+     "outcome": "canceled",
+     "note": "Cancelled: a newer push to the same pull request started a new run.",
+     "skip": [
+      3,
+      4,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dev-push",
+   "group": "Deploy DEV",
+   "title": "Push to develop: CI only",
+   "desc": "A merge or push to develop while the repository variable DEPLOY_ON_PUSH is not 'true' (today it is false). ci.yml runs as a called workflow; the if of the deploy job is false.",
+   "result": "CI green, nothing deployed. Run Deploy DEV by hand to deploy this commit.",
+   "trigger": {
+    "type": "push",
+    "title": "Push to develop",
+    "ref": "develop",
+    "inputs": [
+     "repository variable DEPLOY_ON_PUSH = false (not 'true')"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    }
+   ]
+  },
+  {
+   "id": "dev-push-on",
+   "group": "Deploy DEV",
+   "title": "Push to develop, DEPLOY_ON_PUSH true",
+   "desc": "A merge or push to develop after the owner sets DEPLOY_ON_PUSH to true.",
+   "result": "CI, then the dev deployment, as in a manual run.",
+   "trigger": {
+    "type": "push",
+    "title": "Push to develop",
+    "ref": "develop",
+    "inputs": [
+     "repository variable DEPLOY_ON_PUSH = true"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a push, and DEPLOY_ON_PUSH is 'true'."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    }
+   ]
+  },
+  {
+   "id": "dev-ok",
+   "group": "Deploy DEV",
+   "title": "Manual run from develop, all green",
+   "desc": "Run Deploy DEV from the Actions tab with develop selected (workflow_dispatch has no inputs). ci.yml runs first; the deployment needs all three of its jobs.",
+   "result": "stk-useast2-oecalc-ws-dev updated on the shared Cognito pool, with the ws custom domain checked; deletion protection false.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "dev: DeletionProtection is always false, whatever the variable says."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Every endpoint refuses an anonymous caller."
+    }
+   ]
+  },
+  {
+   "id": "dev-branch",
+   "group": "Deploy DEV",
+   "title": "Manual run from another branch",
+   "desc": "Run Deploy DEV with a feature branch or main selected.",
+   "result": "Red after CI: the branch guard refuses before any AWS call.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "feature branch",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "dev:refs/heads/<branch> is not dev:refs/heads/develop.",
+     "outcome": "failed",
+     "failAt": 0
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-ci",
+   "group": "Deploy DEV",
+   "title": "CI is red: no deployment",
+   "desc": "A manual run (or a push with DEPLOY_ON_PUSH true) where a gate of ci.yml fails.",
+   "result": "Red; the deploy job is skipped and AWS is never reached.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml",
+     "outcome": "failed",
+     "failAt": 4,
+     "note": "pytest fails."
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    }
+   ]
+  },
+  {
+   "id": "dev-conf",
+   "group": "Deploy DEV",
+   "title": "Missing variable or secret",
+   "desc": "AWS_REGION, ROLE_ARN or AWS_ACCOUNT_ID is missing in the dev GitHub environment, or AWS_REGION is not us-east-2.",
+   "result": "Red before the AWS login; each missing name is printed.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "The missing names (or the wrong region) are printed.",
+     "outcome": "failed",
+     "failAt": 1
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-acct",
+   "group": "Deploy DEV",
+   "title": "Wrong AWS account",
+   "desc": "The role of ROLE_ARN belongs to another account than AWS_ACCOUNT_ID says.",
+   "result": "Red, nothing changed.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 1,
+     "note": "The caller account differs; it is masked in the log."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-params",
+   "group": "Deploy DEV",
+   "title": "Parameters file mismatch",
+   "desc": "parameters/dev.json holds another EnvType than dev.",
+   "result": "Red, nothing changed.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "EnvType of the file is not dev.",
+     "outcome": "failed",
+     "failAt": 3
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-cognito-vars",
+   "group": "Deploy DEV",
+   "title": "Shared-mode variables missing",
+   "desc": "parameters/dev.json selects CognitoMode shared but COGNITO_USER_POOL_ID or COGNITO_APP_CLIENT_ID is missing in the dev environment or does not match its pattern.",
+   "result": "Red before any AWS call; the values are never printed.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "The missing or malformed variable is named, not its value.",
+     "outcome": "failed",
+     "failAt": 3
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-pool",
+   "group": "Deploy DEV",
+   "title": "Shared pool not deployed",
+   "desc": "The webpage repository has not deployed stk-useast2-oecalc-auth-dev, or the client id does not belong to the pool (or the role cannot read them).",
+   "result": "Red before sam build; the error names the webpage repository as the missing prerequisite.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 2,
+     "note": "describe-user-pool or list-user-pool-clients does not find it."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-cert",
+   "group": "Deploy DEV",
+   "title": "ws certificate not ready",
+   "desc": "SSM /oecalc/dev/ws-certificate-arn is missing, not a us-east-2 ACM ARN, not ISSUED, or does not cover ws.<domain>.",
+   "result": "Red before sam build; the error names the shared-resources repository as the owner.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 3,
+     "note": "The certificate check fails; the ARN stays masked."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-state",
+   "group": "Deploy DEV",
+   "title": "Stack busy or rolled back",
+   "desc": "The dev stack is in an *_IN_PROGRESS state, or in ROLLBACK_COMPLETE after a failed first creation.",
+   "result": "Red, nothing changed. Wait, or (ROLLBACK_COMPLETE) the owner deletes the stack and runs again.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 0,
+     "note": "describe-stacks returns a state the job refuses to deploy over."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-build",
+   "group": "Deploy DEV",
+   "title": "sam build fails",
+   "desc": "A function or the layer cannot be built (for example the Makefile target fails).",
+   "result": "Red, nothing changed in AWS.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 1,
+     "note": "sam build fails; nothing is uploaded."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-deploy",
+   "group": "Deploy DEV",
+   "title": "Change set fails",
+   "desc": "CloudFormation cannot apply the change (a property, a permission of the deployment role, a limit).",
+   "result": "Red. CloudFormation rolls an update back to the last good state; a failed first creation ends in ROLLBACK_COMPLETE.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 2,
+     "note": "sam deploy prints the failed events and exits non-zero."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "dev-authz",
+   "group": "Deploy DEV",
+   "title": "Authorizer kept an identity source",
+   "desc": "With AcceptQueryToken true the template drops IdentitySource, but the deployed authorizer still has one (CloudFormation may keep it on update).",
+   "result": "Red: every browser connect with the token in the URL would get 401. The stack stays deployed.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 0,
+     "note": "check_authorizer_identity.py exits 1 (plan B: rename the authorizer logical id)."
+    }
+   ]
+  },
+  {
+   "id": "dev-domain",
+   "group": "Deploy DEV",
+   "title": "ws custom domain not refusing",
+   "desc": "The anonymous upgrade to wss://ws.<domain> is accepted (101), errors (5xx, TLS) or the host does not resolve after the DNS retries (record of shared-resources missing).",
+   "result": "Red; the stack stays deployed.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 1,
+     "note": "check_custom_domain.py fails the check."
+    }
+   ]
+  },
+  {
+   "id": "dev-smoke",
+   "group": "Deploy DEV",
+   "title": "Endpoint answers anonymously",
+   "desc": "After the deployment, an endpoint does not refuse a caller without credentials (for example GraphQL does not answer 401).",
+   "result": "Red, but the new stack stays deployed: the smoke test does not roll back.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 4,
+     "note": "Expected 401 without a token; the step stops (set -e) and writes no summary."
+    }
+   ]
+  },
+  {
+   "id": "dev-realtime",
+   "group": "Deploy DEV",
+   "title": "Events real-time accepts anonymous",
+   "desc": "The Events real-time endpoint answers connection_ack to a connection_init without authorization.",
+   "result": "Red, stack stays deployed: a security problem to fix in the Events API auth modes.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml"
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "failed",
+     "failAt": 7,
+     "note": "smoke_events_realtime.py exits 1 (accepted)."
+    }
+   ]
+  },
+  {
+   "id": "dev-pending",
+   "group": "Deploy DEV",
+   "title": "Pending run replaced",
+   "desc": "Three deploying runs of Deploy DEV close together (manual, or pushes with DEPLOY_ON_PUSH true), or one while Destroy DEV runs: only one run may wait in the deploy-dev group, so GitHub cancels the older waiting one.",
+   "result": "The waiting deployment is cancelled; the newest commit is deployed by its own run. Deduced from the concurrency rules, not observed.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy DEV",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-dev.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "note": "Cancelled while pending: a newer run joined the deploy-dev group.",
+     "outcome": "canceled"
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-dev.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "prod-push",
+   "group": "Deploy PROD",
+   "title": "Push to main: CI only",
+   "desc": "The release merge from develop to main while DEPLOY_ON_PUSH is not 'true' (today it is false).",
+   "result": "CI green, prod not touched. Run Deploy PROD by hand from main to release.",
+   "trigger": {
+    "type": "push",
+    "title": "Push to main",
+    "ref": "main",
+    "inputs": [
+     "repository variable DEPLOY_ON_PUSH = false (not 'true')"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped by the if of the deploy job: the run is a push and the repository variable DEPLOY_ON_PUSH is not 'true'."
+    }
+   ]
+  },
+  {
+   "id": "prod-push-on",
+   "group": "Deploy PROD",
+   "title": "Push to main, DEPLOY_ON_PUSH true",
+   "desc": "The release merge to main after the owner sets DEPLOY_ON_PUSH to true.",
+   "result": "CI, then the prod deployment, as in a manual run.",
+   "trigger": {
+    "type": "push",
+    "title": "Push to main",
+    "ref": "main",
+    "inputs": [
+     "repository variable DEPLOY_ON_PUSH = true"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "Gate passed: a push, and DEPLOY_ON_PUSH is 'true'."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml"
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "skip": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prod-ok",
+   "group": "Deploy PROD",
+   "title": "Manual run from main, all green",
+   "desc": "Run Deploy PROD from the Actions tab with main selected. There are no required reviewers (not available in this organization): the guards and the branch policy of the prod environment are the controls.",
+   "result": "stk-useast2-oecalc-ws-prod updated; deletion protection follows ENABLE_DELETION_PROTECTION (true once the owner sets it).",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy PROD",
+    "ref": "main",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "The stack exists: DeletionProtection = ENABLE_DELETION_PROTECTION (default false)."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "skip": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prod-first",
+   "group": "Deploy PROD",
+   "title": "First creation of prod",
+   "desc": "Manual run from main when stk-useast2-oecalc-ws-prod does not exist yet.",
+   "result": "Stack created with deletion protection false, so a failed creation can roll back. The owner sets ENABLE_DELETION_PROTECTION=true after verifying it.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy PROD",
+    "ref": "main",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "Stack not found: DeletionProtection=false."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "skip": [
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prod-guard",
+   "group": "Deploy PROD",
+   "title": "Shared pool asked for prod",
+   "desc": "parameters/prod.json or samconfig.toml selects CognitoMode shared, sets a Cognito id, AcceptQueryToken true or a ws custom domain.",
+   "result": "Red before any AWS call: prod keeps its own pool, the header token and no custom domain (template Rules say the same).",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy PROD",
+    "ref": "main",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "check_prod_cognito_guard.py exits 1; ALLOW_PROD_SHARED_POOL is never set.",
+     "outcome": "failed",
+     "failAt": 4
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "prod-branch",
+   "group": "Deploy PROD",
+   "title": "Manual run from develop",
+   "desc": "Run Deploy PROD with develop (or any branch but main) selected.",
+   "result": "Red after CI: prod is never assumed from another branch.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy PROD",
+    "ref": "develop",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "prod:refs/heads/develop is refused.",
+     "outcome": "failed",
+     "failAt": 0
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the job stopped earlier."
+    }
+   ]
+  },
+  {
+   "id": "prod-ci",
+   "group": "Deploy PROD",
+   "title": "CI is red: no deployment",
+   "desc": "A manual run from main where a gate of ci.yml fails.",
+   "result": "Red; prod is not touched.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy PROD",
+    "ref": "main",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml",
+     "outcome": "failed",
+     "failAt": 2,
+     "note": "cfn-lint fails."
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "outcome": "skipped",
+     "note": "Skipped: CI did not pass."
+    }
+   ]
+  },
+  {
+   "id": "prod-smoke",
+   "group": "Deploy PROD",
+   "title": "Smoke check fails in prod",
+   "desc": "The WebSocket upgrade without a token is not refused with 401 or 403.",
+   "result": "Red; the stack stays deployed, nothing is rolled back.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Deploy PROD",
+    "ref": "main",
+    "inputs": [
+     "DEPLOY_ON_PUSH does not matter: a manual run always deploys"
+    ],
+    "entry": "deploy-prod.yml"
+   },
+   "stages": [
+    {
+     "id": "pin",
+     "stage": "ci_pin",
+     "lane": 0,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "py",
+     "stage": "ci_py",
+     "lane": 1,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "iac",
+     "stage": "ci_iac",
+     "lane": 2,
+     "via": "deploy-prod.yml > ci.yml"
+    },
+    {
+     "id": "dguard",
+     "stage": "d_guard",
+     "lane": 0,
+     "after": [
+      "pin",
+      "py",
+      "iac"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "note": "Gate passed: a manual run (workflow_dispatch) always deploys."
+    },
+    {
+     "id": "dlogin",
+     "stage": "d_login",
+     "lane": 0,
+     "after": [
+      "dguard"
+     ],
+     "via": "deploy-prod.yml > deploy.yml"
+    },
+    {
+     "id": "dship",
+     "stage": "d_ship",
+     "lane": 0,
+     "after": [
+      "dlogin"
+     ],
+     "via": "deploy-prod.yml > deploy.yml"
+    },
+    {
+     "id": "dsmoke",
+     "stage": "d_smoke",
+     "lane": 0,
+     "after": [
+      "dship"
+     ],
+     "via": "deploy-prod.yml > deploy.yml",
+     "skip": [
+      0
+     ],
+     "outcome": "failed",
+     "failAt": 5,
+     "note": "Unexpected status code on the anonymous upgrade."
+    }
+   ]
+  },
+  {
+   "id": "x-plan",
+   "group": "Destroy DEV",
+   "title": "Plan (default mode)",
+   "desc": "Run Destroy DEV with the default mode plan.",
+   "result": "Nothing deleted. The summary lists every resource of the dev stack.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = plan",
+     "confirm = (empty)"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml"
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "skip": [
+      1,
+      2,
+      3
+     ],
+     "note": "Only the list runs; the delete steps are skipped (mode is plan)."
+    }
+   ]
+  },
+  {
+   "id": "x-destroy",
+   "group": "Destroy DEV",
+   "title": "Destroy with confirmation",
+   "desc": "mode destroy and the repository name typed in confirm, from develop.",
+   "result": "stk-useast2-oecalc-ws-dev and all its resources are deleted; the SAM artifact bucket stays. Redeploy with Deploy DEV.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = destroy",
+     "confirm = <repository name>"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml"
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml"
+    }
+   ]
+  },
+  {
+   "id": "x-gone",
+   "group": "Destroy DEV",
+   "title": "Destroy when nothing exists",
+   "desc": "mode destroy, but the dev stack is already gone.",
+   "result": "Green: the protection check and the delete are skipped and the stack is confirmed absent.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = destroy",
+     "confirm = <repository name>"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml"
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "skip": [
+      1,
+      2
+     ],
+     "note": "Stack not found: nothing to delete."
+    }
+   ]
+  },
+  {
+   "id": "x-confirm",
+   "group": "Destroy DEV",
+   "title": "Wrong confirmation text",
+   "desc": "mode destroy with an empty or different confirm.",
+   "result": "Red before AWS; nothing deleted.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = destroy",
+     "confirm = (anything else)"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml",
+     "outcome": "failed",
+     "failAt": 0,
+     "note": "confirm is not the repository name."
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the guards stopped the job."
+    }
+   ]
+  },
+  {
+   "id": "x-branch",
+   "group": "Destroy DEV",
+   "title": "Run from another branch",
+   "desc": "Run Destroy DEV with main or a feature branch selected.",
+   "result": "Red before AWS; nothing deleted.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "main",
+    "inputs": [
+     "mode = plan",
+     "confirm = (empty)"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml",
+     "outcome": "failed",
+     "failAt": 0,
+     "note": "Only develop can destroy dev."
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the guards stopped the job."
+    }
+   ]
+  },
+  {
+   "id": "x-conf",
+   "group": "Destroy DEV",
+   "title": "Missing variable or secret",
+   "desc": "AWS_REGION, ROLE_ARN or AWS_ACCOUNT_ID is missing in the dev environment.",
+   "result": "Red before AWS.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = plan",
+     "confirm = (empty)"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml",
+     "outcome": "failed",
+     "failAt": 1,
+     "note": "The missing names are printed."
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the guards stopped the job."
+    }
+   ]
+  },
+  {
+   "id": "x-acct",
+   "group": "Destroy DEV",
+   "title": "Wrong AWS account",
+   "desc": "The dev role points to another account.",
+   "result": "Red, nothing deleted.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = destroy",
+     "confirm = <repository name>"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml",
+     "outcome": "failed",
+     "failAt": 3,
+     "note": "The caller account differs from AWS_ACCOUNT_ID."
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "outcome": "skipped",
+     "note": "Skipped: the guards stopped the job."
+    }
+   ]
+  },
+  {
+   "id": "x-protect",
+   "group": "Destroy DEV",
+   "title": "Deletion protection is on",
+   "desc": "The dev user pool or table has deletion protection on (dev deployments always turn it off, so this needs a manual change).",
+   "result": "Red before the delete. Redeploy dev from develop and run again.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = destroy",
+     "confirm = <repository name>"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml"
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "outcome": "failed",
+     "failAt": 1,
+     "note": "Protection found on; the delete is not attempted."
+    }
+   ]
+  },
+  {
+   "id": "x-fail",
+   "group": "Destroy DEV",
+   "title": "Delete fails",
+   "desc": "CloudFormation cannot delete a resource, or the wait times out.",
+   "result": "Red; the stack may be in DELETE_FAILED and needs a look in the console.",
+   "trigger": {
+    "type": "manual",
+    "title": "Run Destroy DEV",
+    "ref": "develop",
+    "inputs": [
+     "mode = destroy",
+     "confirm = <repository name>"
+    ],
+    "entry": "destroy-dev.yml"
+   },
+   "stages": [
+    {
+     "id": "xg",
+     "stage": "x_guard",
+     "lane": 0,
+     "via": "destroy-dev.yml"
+    },
+    {
+     "id": "xr",
+     "stage": "x_run",
+     "lane": 0,
+     "after": [
+      "xg"
+     ],
+     "via": "destroy-dev.yml",
+     "outcome": "failed",
+     "failAt": 2,
+     "note": "stack-delete-complete is never reached."
+    }
+   ]
+  },
+  {
+   "id": "cr-pr-dev",
+   "group": "Custom rules scan",
+   "title": "Pull request to develop (dev)",
+   "desc": "A pull request to develop, opened or updated. It runs next to ci.yml as its own check; the target branch develop selects the dev controls SC-AWS-S3-001 and SC-AWS-S3-003.",
+   "result": "Green with zero results (local run 2026-12-02). It blocks the merge only if the owner makes it a required status check.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop",
+    "ref": "feature branch",
+    "inputs": [
+     "target branch develop -> environment dev"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "note": "No S3 bucket in template.yaml: the controls match nothing, PASSED 0 and FAILED 0."
+    }
+   ]
+  },
+  {
+   "id": "cr-push-dev",
+   "group": "Custom rules scan",
+   "title": "Push to develop (dev)",
+   "desc": "A merge or push to develop. It runs next to Deploy DEV, which does not wait for it.",
+   "result": "Green with zero results; Deploy DEV is not affected either way.",
+   "trigger": {
+    "type": "push",
+    "title": "Push to develop",
+    "ref": "develop",
+    "inputs": [
+     "pushed branch develop -> environment dev"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "note": "No S3 bucket in template.yaml: the controls match nothing, PASSED 0 and FAILED 0."
+    }
+   ]
+  },
+  {
+   "id": "cr-pr-main",
+   "group": "Custom rules scan",
+   "title": "Pull request to main (prod)",
+   "desc": "The release pull request from develop to main: the target branch main selects the prod controls SC-AWS-S3-001 to SC-AWS-S3-004.",
+   "result": "Green with zero results (local run 2026-12-02).",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to main",
+    "ref": "feature branch",
+    "inputs": [
+     "target branch main -> environment prod"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "note": "No S3 bucket in template.yaml: the controls match nothing, PASSED 0 and FAILED 0."
+    }
+   ]
+  },
+  {
+   "id": "cr-push-main",
+   "group": "Custom rules scan",
+   "title": "Push to main (prod)",
+   "desc": "The release merge or a push to main. It runs next to Deploy PROD, which does not wait for it.",
+   "result": "Green with zero results; a red scan would not stop Deploy PROD.",
+   "trigger": {
+    "type": "push",
+    "title": "Push to main",
+    "ref": "main",
+    "inputs": [
+     "pushed branch main -> environment prod"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "note": "No S3 bucket in template.yaml: the controls match nothing, PASSED 0 and FAILED 0."
+    }
+   ]
+  },
+  {
+   "id": "cr-fail",
+   "group": "Custom rules scan",
+   "title": "Control fails, no exception",
+   "desc": "If an S3 bucket without the setting of a dev control is added to template.yaml and a pull request to develop is opened.",
+   "result": "Red: FAILED 1 in the summary with the control and resource (AWS::S3::Bucket.<LogicalId>). Fix the template or request an exception in the rules repository.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop",
+    "ref": "feature branch",
+    "inputs": [
+     "target branch develop -> environment dev"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "outcome": "failed",
+     "failAt": 7,
+     "note": "Example: an AWS::S3::Bucket added to template.yaml without the setting a control requires. The failure has no exception, so the job fails after writing the summary."
+    }
+   ]
+  },
+  {
+   "id": "cr-skip",
+   "group": "Custom rules scan",
+   "title": "Inline skip is rejected",
+   "desc": "The same bucket carries a Metadata checkov skip for the failing control instead of the fix.",
+   "result": "Red: REJECTED-SKIP blocks like a failure. Only a central exception can accept it.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop",
+    "ref": "feature branch",
+    "inputs": [
+     "target branch develop -> environment dev"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "outcome": "failed",
+     "failAt": 7,
+     "note": "The inline skip is counted as REJECTED-SKIP, not as a pass."
+    }
+   ]
+  },
+  {
+   "id": "cr-except",
+   "group": "Custom rules scan",
+   "title": "Failure with a valid exception",
+   "desc": "The failing bucket has an entry in exceptions.yaml of the rules repository (this repository, branch, control, optional resource, reason, expiry date), present at the commit that RULES_COMMIT of custom-rules-scan.yml points to.",
+   "result": "Green: EXCEPTED 1 with its reason and expiry in the summary. A new rules release needs RULES_COMMIT moved to it first.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop",
+    "ref": "feature branch",
+    "inputs": [
+     "target branch develop -> environment dev"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "note": "The failure matches a valid entry and becomes EXCEPTED."
+    }
+   ]
+  },
+  {
+   "id": "cr-expired",
+   "group": "Custom rules scan",
+   "title": "Exception has expired",
+   "desc": "The exception of the bucket passed its expiry date (valid through the end of that day, UTC).",
+   "result": "Red again, with a note naming the expiry date.",
+   "trigger": {
+    "type": "push",
+    "title": "Push to develop",
+    "ref": "develop",
+    "inputs": [
+     "pushed branch develop -> environment dev"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "outcome": "failed",
+     "failAt": 7,
+     "note": "The expired entry no longer applies: FAILED, expired exception (<date>)."
+    }
+   ]
+  },
+  {
+   "id": "cr-token",
+   "group": "Custom rules scan",
+   "title": "Read token missing or invalid",
+   "desc": "The secret CHECKOV_RULES_READ_TOKEN is not set in this repository or the organization, has expired, or cannot read the rules repository.",
+   "result": "Red before any scan: the rules cannot be checked out. Set the secret (read-only Contents of the rules repository) and run again.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to develop",
+    "ref": "feature branch",
+    "inputs": [
+     "target branch develop -> environment dev"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "outcome": "failed",
+     "failAt": 1,
+     "note": "actions/checkout cannot read the private rules repository."
+    }
+   ]
+  },
+  {
+   "id": "cr-parse",
+   "group": "Custom rules scan",
+   "title": "A file Checkov cannot parse",
+   "desc": "A file of the scanned folder (the repository root) cannot be parsed by Checkov, for example a broken template.",
+   "result": "Red with an error and no summary: the scan fails closed so an unreadable file cannot hide a failure.",
+   "trigger": {
+    "type": "pr",
+    "title": "Pull request to main",
+    "ref": "feature branch",
+    "inputs": [
+     "target branch main -> environment prod"
+    ],
+    "entry": "custom-rules-scan.yml"
+   },
+   "stages": [
+    {
+     "id": "scan",
+     "stage": "cr_scan",
+     "lane": 0,
+     "via": "custom-rules-scan.yml",
+     "outcome": "failed",
+     "failAt": 5,
+     "note": "Checkov could not parse a file of the scanned folder; the scan stops."
+    }
+   ]
+  }
+ ]
+};
+/* ENGINE: generic, do not edit. All content comes from DATA. */
+const $=s=>document.querySelector(s),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const NS='http://www.w3.org/2000/svg';
+const W=262,HEAD=106,TH=20,CG=66,X0=300,Y0=70,LG=58;
+const PAL=['#0078d4','#8764b8','#c2410c','#038387','#b4009e','#6b7a00','#4f6bed','#a4262c'];
+const FN=Object.keys(DATA.files),FC=f=>PAL[FN.indexOf(f)%PAL.length];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let view='one',sc=0,pos=0,timer=null,fit=true,sel=null,cur=null;
+const TRIG={push:'⚡ Push',pr:'⇄ Pull request',manual:'▶ Manual run',schedule:'⏰ Schedule',call:'↪ Called workflow'};
+
+function layout(s){
+  const by={};s.stages.forEach(i=>by[i.id]=i);
+  const dep=i=>i._c??(i._c=(i.after||[]).length?1+Math.max(...i.after.map(a=>dep(by[a]))):0);
+  const lanes={};
+  s.stages.forEach(i=>{dep(i);i._d=DATA.stages[i.stage];i._h=HEAD+i._d.tasks.length*TH+8;const l=i.lane||0;lanes[l]=Math.max(lanes[l]||0,i._h)});
+  let y=Y0+26;const ly={};Object.keys(lanes).sort((a,b)=>a-b).forEach(l=>{ly[l]=y;y+=lanes[l]+LG});
+  s.stages.forEach(i=>{i._x=X0+34+i._c*(W+CG);i._y=ly[i.lane||0];i._bot=ly[i.lane||0]+lanes[i.lane||0]});
+  const w=Math.max(...s.stages.map(i=>i._x))+W+34;
+  return {by,w,h:Math.max(y,430),waves:Math.max(...s.stages.map(i=>i._c))+1};
+}
+/* A frame of the animation is one tick: [wave, tick]. Tick -1 is the approval wait. */
+function frames(s,L){
+  const f=[[-1,0]];
+  for(let w=0;w<L.waves;w++){
+    const m=s.stages.filter(i=>i._c===w);
+    if(m.some(i=>i.approval&&i.outcome!=='skipped'))f.push([w,-1]);
+    const live=m.filter(i=>i.outcome!=='skipped'&&i.outcome!=='rejected');
+    const n=live.length?Math.max(...live.map(i=>i.outcome==='failed'?lastTask(i)+1:i._d.tasks.length)):1;
+    for(let t=0;t<n;t++)f.push([w,t]);
+  }
+  f.push([L.waves,0]);return f;
+}
+function lastTask(i){let l=i.failAt;i._d.tasks.forEach((t,k)=>{if(t.always&&k>l)l=k});return l}
+function taskEnd(i,k){
+  const t=i._d.tasks[k];
+  if(i.outcome==='skipped'||i.outcome==='rejected'||(i.skip||[]).includes(k))return 'skip';
+  if(i.outcome==='canceled'&&!i.skip)return 'skip';
+  if(i.outcome==='failed'){if(k===i.failAt)return 'bad';if(k>i.failAt&&!t.always)return 'skip'}
+  return 'ok';
+}
+function stateOf(i,[w,t]){
+  const end={failed:'bad',skipped:'skip',rejected:'bad',canceled:'skip'}[i.outcome]||'ok';
+  const T=i._d.tasks.map((_,k)=>taskEnd(i,k)),n=T.length;
+  if(i._c<w)return{c:end,t:T};
+  if(i._c>w)return{c:'pending',t:T.map(()=>'')};
+  if(i.outcome==='skipped')return{c:'skip',t:T};
+  if(t===-1)return i.approval?{c:'wait',t:T.map(()=>'')}:{c:'pending',t:T.map(()=>'')};
+  if(i.outcome==='rejected')return{c:'bad',t:T};
+  const lim=i.outcome==='failed'?lastTask(i)+1:n;
+  if(t>=lim)return{c:end,t:T};
+  return{c:'run',t:T.map((x,k)=>k<t?x:k===t?(x==='skip'?'skip':'run'):'')};
+}
+const LBL={pending:'Not started',ok:'✔ Succeeded',run:'◔ In progress',bad:'✖ Failed',skip:'⊖ Skipped',wait:'⏳ Pending approval'};
+const IC={ok:'✓',run:'●',bad:'✕',skip:'–','':'○'};
+function draw(s,L,fr,host,onPick){
+  const c=E('div','canvas');c.style.width=L.w+'px';c.style.height=L.h+'px';
+  const zone=(x,w,t)=>{const z=E('div','zone');z.style.cssText=`left:${x}px;top:12px;width:${w}px;height:${L.h-24}px`;z.append(E('span','',t));c.append(z)};
+  zone(12,X0-64,'Trigger');zone(X0,L.w-X0-12,'Stages');
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('width',L.w);svg.setAttribute('height',L.h);
+  /* job frames: boxes that belong to the same YAML job */
+  const jobs={};s.stages.forEach(i=>{const k=i._d.file+'|'+i._d.job+'|'+(i.run||'');(jobs[k]=jobs[k]||[]).push(i)});
+  Object.values(jobs).filter(a=>a.length>1).forEach(a=>{
+    const x=Math.min(...a.map(i=>i._x))-24,y=Math.min(...a.map(i=>i._y))-26,r=Math.max(...a.map(i=>i._x))+W+12,b=Math.max(...a.map(i=>i._y+i._h))+12;
+    const f=E('div','frame');f.style.cssText=`left:${x}px;top:${y}px;width:${r-x}px;height:${b-y}px;--fc:${FC(a[0]._d.file)}`;
+    f.append(E('span','',`One job: ${a[0]._d.file} › ${a[0]._d.job} (${a.length} boxes, same runner)`));c.append(f)});
+  c.append(svg);
+  const wire=(d,k)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('class','wire '+k);svg.append(p)};
+  s.stages.forEach(i=>{
+    const st=stateOf(i,fr),cls=i.outcome==='skipped'?'off':(st.c==='run'||st.c==='wait')?'run':st.c==='pending'?'':'ok';
+    const ty=i._y+58,tx=i._x;
+    if(!(i.after||[]).length){const sy=190,mx=X0+6;wire(`M${X0-70} ${sy}H${mx}V${ty}H${tx}`,cls);return}
+    i.after.forEach(a=>{const p=L.by[a],sx=p._x+W,sy=p._y+58,mx=tx-36;
+      if(i._c-p._c===1)wire(`M${sx} ${sy}H${mx}V${ty}H${tx}`,cls);
+      else{const ch=p._bot+LG/2-8;wire(`M${sx} ${sy}H${sx+18}V${ch}H${mx}V${ty}H${tx}`,cls)}})});
+  const g=E('div','trig');g.style.cssText=`left:30px;top:${Y0}px;width:${X0-100}px`;
+  const top=E('div','top');top.append(E('b','',s.trigger.title),E('div','mute',TRIG[s.trigger.type]));
+  const low=E('div','low');const kv=(k,v)=>{if(v){low.append(E('i','',k));const d=E('div');d.textContent=v;low.append(d)}};
+  low.append(E('i','','Starts in'));const ch=E('span','chip',s.trigger.entry);ch.style.setProperty('--fc',FC(s.trigger.entry));low.append(ch);
+  kv('Branch / ref',s.trigger.ref);(s.trigger.inputs||[]).forEach((v,n)=>kv(n?'':'Inputs and switches',v));
+  g.append(top,low);c.append(g);
+  s.stages.forEach(i=>{
+    const st=stateOf(i,fr),d=i._d,b=E('button','card '+st.c);b.style.cssText=`left:${i._x}px;top:${i._y}px;width:${W}px;height:${i._h}px`;
+    const nm=i.name||d.name,hd=E('span','hd');hd.style.display='block';
+    hd.append(E('span','nm',nm),E('span','stt',st.c==='bad'&&i.outcome==='rejected'?'✖ Rejected':st.c==='skip'&&i.outcome==='canceled'?'⊘ Canceled':LBL[st.c]));
+    const fc=E('span','chip',d.file);fc.style.setProperty('--fc',FC(d.file));hd.append(fc,E('span','jb','job: '+d.job+(i.via&&i.via!==d.file?'  ·  called by '+i.via:'')));
+    b.append(hd);
+    d.tasks.forEach((t,k)=>{const r=E('span','tk '+st.t[k]);r.append(E('span','ic',IC[st.t[k]]),E('span','',t.t));r.title=t.t+(t.if?' ('+t.if+')':'');b.append(r)});
+    if(i.approval){const q=E('span','gate');q.title=i.approval;q.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5" r="2.8"/><path d="M2.5 14c.4-3.4 2.6-5 5.5-5s5.1 1.6 5.5 5"/></svg>';b.append(q)}
+    b.setAttribute('aria-label',`${nm}, ${d.file}, ${LBL[st.c]}`);b.dataset.id=i.id;b.onclick=()=>onPick(i);c.append(b)});
+  const z=E('div','sizer');z.append(c);host.replaceChildren(z);
+  const av=host.clientWidth||1100,k=fit?Math.max(Math.min(1,(av-4)/L.w),view==='all'?.3:.62):1;
+  c.style.transform=`scale(${k})`;z.style.width=L.w*k+'px';z.style.height=L.h*k+'px';return k;
+}
+function caption(s,L,[w,t]){
+  if(w===-1)return[s.title,`${TRIG[s.trigger.type]}: ${s.trigger.title}. The run starts in ${s.trigger.entry}.`];
+  if(w===L.waves)return['Result',s.result];
+  const m=s.stages.filter(i=>i._c===w);
+  if(t===-1)return['Waiting for approval',m.filter(i=>i.approval).map(i=>(i.name||i._d.name)+': '+i.approval).join(' ')];
+  return[m.map(i=>(i.name||i._d.name)+' ['+i._d.file+']').join('  +  '),m.map(i=>i.note||(i.outcome==='skipped'?(i.name||i._d.name)+' is skipped.':i._d.summary)).join(' ')];
+}
+function detail(i){
+  const d=i._d,a=E('aside');a.append(E('h3','',(i.name||d.name)));
+  a.append(E('p','',d.summary+(i.note?' In this scenario: '+i.note:'')));
+  const p=E('p','mute',`File: .github/workflows/${d.file} · job: ${d.job}${d.meta?' · '+d.meta:''}${i.approval?' · approval: '+i.approval:''}`);a.append(p,tasks(d,i));return a;
+}
+function tasks(d,i){
+  const t=E('table'),h=E('tr');['Task','What it runs','YAML step(s) and line','Condition'].concat(i?['In this scenario']:[]).forEach(x=>h.append(E('th','',x)));t.append(h);
+  d.tasks.forEach((k,n)=>{const r=E('tr');r.append(E('td','',k.t),E('td','',k.do));const td=E('td');k.steps.forEach((x,j)=>{const q=E('div');q.append(E('code','',x+'  L'+k.lines[j]));td.append(q)});r.append(td,E('td','',k.if||'always in order'));
+    if(i)r.append(E('td','',{ok:'Runs',bad:'Fails',skip:'Skipped'}[taskEnd(i,n)]));t.append(r)});return t;
+}
+function legend(){const l=E('div','lg');[['✓','succeeded'],['●','in progress'],['✕','failed'],['–','skipped in this scenario'],['○','not started'],['◯ person','manual approval (GitHub environment)'],['[ - - ]','dashed frame: boxes of one YAML job']].forEach(([a,b])=>{const s=E('span');s.append(E('b','',a+' '),b);l.append(s)});return l}
+function show(reset){
+  const s=DATA.scenarios[sc],sec=$('#sec');
+  if(reset){stop();pos=0;sel=null;cur={s,L:layout(s)};cur.F=frames(s,cur.L);pos=cur.F.length-1;
+    sec.className='';sec.replaceChildren();
+    const ctl=E('div','ctl'),B=(t,f,id)=>{const b=E('button','',t);b.onclick=f;if(id)b.id=id;ctl.append(b)};
+    B('▶ Play',play,'pl');B('⏮ Start',()=>{stop();pos=0;show()});B('◀ Prev',()=>go(-1));B('Next ▶',()=>go(1));B('Next stage ⏭',()=>{stop();const w=cur.F[pos][0];while(pos<cur.F.length-1&&cur.F[pos][0]===w)pos++;show()});B('Final state',()=>{stop();pos=cur.F.length-1;show()});B('Fit / 100%',()=>{fit=!fit;show()});ctl.append(E('span','pos'));
+    const cap=E('div','cap');cap.setAttribute('aria-live','polite');
+    const v=E('div','view');v.id='v';v.tabIndex=0;v.setAttribute('aria-label','Pipeline diagram');
+    sec.append(E('h3','',s.title),E('p','desc',s.desc),ctl,cap,v,legend(),E('div','dt'),E('p','mute',`As of ${DATA.asOf}. Source: ${DATA.source}. Click a box to see its tasks, YAML steps and line numbers.`));
+  }
+  const {L,F}=cur,v=$('#v'),sl=v.scrollLeft,stp=v.scrollTop,foc=document.activeElement?.dataset?.id;
+  const k=draw(s,L,F[pos],v,i=>{sel=i;$('.dt').replaceChildren(detail(i))});v.scrollLeft=sl;v.scrollTop=stp;
+  if(foc)v.querySelector(`[data-id="${foc}"]`)?.focus({preventScroll:true});
+  const [a,b]=caption(s,L,F[pos]);$('.cap').replaceChildren(E('b','',a),E('span','',b));
+  $('.pos').textContent=`Step ${pos+1} of ${F.length}`;
+  const act=s.stages.filter(i=>i._c===F[pos][0]);
+  if(act.length&&!reset){const x=act[0]._x*k;if(x<v.scrollLeft+20||x+W*k>v.scrollLeft+v.clientWidth-20)v.scrollLeft=Math.max(0,x-v.clientWidth/3);const y=act[0]._y*k;if(act.length===1&&(y<v.scrollTop||y+120>v.scrollTop+v.clientHeight))v.scrollTop=Math.max(0,y-60)}
+  $('#pl').textContent=timer?'⏸ Pause':'▶ Play';
+  history.replaceState(null,'',`#scene=${sc+1}&step=${pos+1}`);
+}
+function go(n){stop();pos=Math.max(0,Math.min(cur.F.length-1,pos+n));show()}
+function stop(){clearTimeout(timer);timer=null}
+function play(){if(timer){stop();show();return}if(pos>=cur.F.length-1)pos=0;
+  const tick=()=>{if(pos>=cur.F.length-1){stop();show();return}pos++;timer=setTimeout(tick,cur.F[pos][1]===-1?2600:still?1800:cur.F[pos][1]===0?1900:850);show()};
+  timer=setTimeout(tick,1300);show()}
+function showAll(){stop();const sec=$('#sec');sec.className='all';sec.replaceChildren(E('h3','','All scenarios, final state'),legend());
+  DATA.scenarios.forEach((s,n)=>{const d=E('div','allitem');d.append(E('h3','',(n+1)+'. '+s.title),E('p','desc',s.desc));const v=E('div','view');d.append(v,E('p','desc','Result: '+s.result));sec.append(d);const L=layout(s);draw(s,L,[L.waves,0],v,()=>{view='one';sc=n;render()})})}
+function showFiles(){stop();const sec=$('#sec');sec.className='';sec.replaceChildren(E('h3','','YAML guide: every workflow file, job and task'));
+  FN.forEach(f=>{const x=DATA.files[f],d=E('details');d.open=true;const s=E('summary'),c=E('span','chip',f);c.style.setProperty('--fc',FC(f));s.append(c,' '+x.role);d.append(s,E('p','mute','Starts on: '+x.triggers.join('; ')+(x.calls&&x.calls.length?'. Calls: '+x.calls.join(', '):'')));
+    Object.values(DATA.stages).filter(g=>g.file===f).forEach(g=>{const h=E('p');h.append(E('b','',g.name),E('span','mute',`  job: ${g.job}${g.meta?' · '+g.meta:''}`));d.append(h,E('p','',g.summary),tasks(g))});
+    const u=DATA.scenarios.filter(q=>q.trigger.entry===f||q.stages.some(i=>DATA.stages[i.stage].file===f)).map(q=>q.title);d.append(E('p','mute','Seen in: '+u.join(' | ')));sec.append(d)})}
+function render(){
+  $('#views').replaceChildren();[['one','Pipeline'],['all','All scenarios'],['files','YAML guide']].forEach(([k,t])=>{const b=E('button','',t);b.setAttribute('role','tab');b.setAttribute('aria-selected',view===k);b.onclick=()=>{view=k;render()};$('#views').append(b)});
+  const th=E('button','','Theme');th.onclick=()=>{const r=document.documentElement,d=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=d==='dark'?'light':'dark'};$('#views').append(E('span','sp'),th);
+  const nav=$('#nav');nav.replaceChildren();let g='';DATA.scenarios.forEach((s,n)=>{if(s.group!==g){g=s.group;nav.append(E('h2','',g))}const b=E('button','',(n+1)+'. '+s.title);b.setAttribute('aria-current',view==='one'&&n===sc);b.onclick=()=>{view='one';sc=n;render()};nav.append(b)});
+  view==='one'?show(true):view==='all'?showAll():showFiles();
+}
+document.addEventListener('keydown',e=>{if(view!=='one'||e.ctrlKey||e.metaKey||e.altKey||/^(BUTTON|SUMMARY)$/.test(e.target.tagName)&&e.key===' ')return;
+  if(e.key==='ArrowRight'){go(1);e.preventDefault()}else if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}else if(e.key===' '){play();e.preventDefault()}});
+addEventListener('resize',()=>{if(view==='one')show();else if(view==='all')showAll()});
+$('#h').textContent=DATA.title;$('#sub').textContent=DATA.subtitle;
+const q=new URLSearchParams(location.hash.slice(1));
+if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+if(q.get('view'))view=q.get('view');sc=Math.max(0,Math.min(DATA.scenarios.length-1,(+q.get('scene')||1)-1));const st0=+q.get('step');render();
+if(view==='one'&&st0){pos=Math.max(0,Math.min(cur.F.length-1,st0-1));show()}
+</script>
+</body>
+</html>

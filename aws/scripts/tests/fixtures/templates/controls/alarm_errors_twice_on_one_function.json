@@ -1,0 +1,21 @@
+{
+  "description": "Two Errors alarms on the handler, none on calculate",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateErrorsAlarm",
+          "Properties",
+          "Dimensions",
+          0,
+          "Value"
+        ],
+        "value": {
+          "Ref": "WsHandlerFunction"
+        }
+      }
+    ]
+  }
+}

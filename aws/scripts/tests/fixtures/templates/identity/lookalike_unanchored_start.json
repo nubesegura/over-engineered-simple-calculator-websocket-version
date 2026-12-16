@@ -1,0 +1,59 @@
+{
+  "description": "Both entry points lose the start anchor",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsStack",
+          "Properties",
+          "Parameters",
+          "AllowedClientIdRegex"
+        ],
+        "value": {
+          "Fn::Join": [
+            "",
+            [
+              "(",
+              {
+                "Ref": "CognitoAppClientId"
+              },
+              "|",
+              {
+                "Ref": "CognitoPublicAppClientId"
+              },
+              ")$"
+            ]
+          ]
+        }
+      },
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "AllowedClientIdRegex"
+        ],
+        "value": {
+          "Fn::Join": [
+            "",
+            [
+              "(",
+              {
+                "Ref": "CognitoAppClientId"
+              },
+              "|",
+              {
+                "Ref": "CognitoPublicAppClientId"
+              },
+              ")$"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

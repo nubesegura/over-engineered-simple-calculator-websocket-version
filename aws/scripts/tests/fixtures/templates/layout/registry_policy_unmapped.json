@@ -1,0 +1,14 @@
+{
+  "description": "The data stack policy is not registered",
+  "patches": {
+    "stacks": [
+      {
+        "op": "delete",
+        "path": [
+          "prodStackPolicies",
+          "DataStack"
+        ]
+      }
+    ]
+  }
+}

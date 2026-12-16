@@ -1,0 +1,11 @@
+{
+  "description": "The deploy job has no timeout",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "    timeout-minutes: 60\n",
+      "new": ""
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The ci caller job gets id-token",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "    uses: ./.github/workflows/ci.yml\n\n  deploy:",
+      "new": "    uses: ./.github/workflows/ci.yml\n    permissions:\n      id-token: write\n\n  deploy:"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "A format that is not JSON",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "AccessLogSettings",
+          "Format"
+        ],
+        "value": "requestId=$context.requestId"
+      }
+    ]
+  }
+}

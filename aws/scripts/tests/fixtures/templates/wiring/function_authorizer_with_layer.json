@@ -1,0 +1,21 @@
+{
+  "description": "The authorizer with the core layer",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerFunction",
+          "Properties",
+          "Layers"
+        ],
+        "value": [
+          {
+            "Ref": "CoreLayer"
+          }
+        ]
+      }
+    ]
+  }
+}

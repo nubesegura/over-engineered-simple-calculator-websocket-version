@@ -1,0 +1,26 @@
+{
+  "description": "One log group pattern removed",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "CloudWatchLogsService"
+            }
+          },
+          "Condition",
+          "ArnLike",
+          "kms:EncryptionContext:aws:logs:arn",
+          3
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "description": "The user agent as the status",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "AccessLogSettings",
+          "Format"
+        ],
+        "value": "{\"requestId\":\"$context.requestId\",\"requestTimeEpoch\":\"$context.requestTimeEpoch\",\"connectionId\":\"$context.connectionId\",\"eventType\":\"$context.eventType\",\"routeKey\":\"$context.routeKey\",\"status\":\"$context.identity.userAgent\",\"integrationLatency\":\"$context.integrationLatency\",\"authorizeStatus\":\"$context.authorize.status\",\"subPrefix\":\"$context.authorizer.subPrefix\"}"
+      }
+    ]
+  }
+}

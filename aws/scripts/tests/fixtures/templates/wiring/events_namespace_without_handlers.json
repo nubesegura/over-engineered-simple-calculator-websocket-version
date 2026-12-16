@@ -1,0 +1,16 @@
+{
+  "description": "Namespace without handlers",
+  "patches": {
+    "ops": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsNamespace",
+          "Properties",
+          "CodeHandlers"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The dev ci job calls another workflow",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "    uses: ./.github/workflows/ci.yml\n",
+      "new": "    uses: ./.github/workflows/aws-ci.yml\n"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "description": "Mapping without the condition",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "WsApiMapping",
+          "Condition"
+        ]
+      }
+    ]
+  }
+}

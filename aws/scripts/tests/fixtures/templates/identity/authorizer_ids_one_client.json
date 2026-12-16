@@ -1,0 +1,21 @@
+{
+  "description": "The authorizer knows one client",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "ALLOWED_CLIENT_IDS"
+        ],
+        "value": {
+          "Ref": "CognitoPublicAppClientId"
+        }
+      }
+    ]
+  }
+}

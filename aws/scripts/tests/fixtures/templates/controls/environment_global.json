@@ -1,0 +1,20 @@
+{
+  "description": "Variables in Globals",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Globals",
+          "Function",
+          "Environment"
+        ],
+        "value": {
+          "Variables": {
+            "A": "b"
+          }
+        }
+      }
+    ]
+  }
+}

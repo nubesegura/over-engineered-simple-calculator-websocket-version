@@ -1,0 +1,24 @@
+{
+  "description": "An Allow in the queue policy",
+  "patches": {
+    "data": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "OpsPublisherDlqPolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement"
+        ],
+        "value": {
+          "Sid": "Open",
+          "Effect": "Allow",
+          "Principal": "*",
+          "Action": "sqs:SendMessage",
+          "Resource": "*"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "destroy-dev.yml reads the account from a variable",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "account-id: ${{ secrets.AWS_ACCOUNT_ID }}",
+      "new": "account-id: ${{ vars.AWS_ACCOUNT_ID }}"
+    }
+  ]
+}

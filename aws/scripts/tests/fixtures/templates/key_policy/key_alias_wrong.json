@@ -1,0 +1,19 @@
+{
+  "description": "Alias without the convention",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKeyAlias",
+          "Properties",
+          "AliasName"
+        ],
+        "value": {
+          "Fn::Sub": "alias/kms-${Context}"
+        }
+      }
+    ]
+  }
+}

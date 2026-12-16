@@ -1,0 +1,29 @@
+{
+  "description": "GraphQL logs role policy on another group",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlLogsRolePolicy",
+          "Properties",
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WriteOwnLogGroup"
+            }
+          },
+          "Resource"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "CalculateLogGroup",
+            "Arn"
+          ]
+        }
+      }
+    ]
+  }
+}

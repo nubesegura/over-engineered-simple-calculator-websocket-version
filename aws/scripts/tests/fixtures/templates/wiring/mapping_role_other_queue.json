@@ -1,0 +1,28 @@
+{
+  "description": "The role sends to a table ARN",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "SendFailedBatches"
+            }
+          },
+          "Resource"
+        ],
+        "value": {
+          "Ref": "CalculationsTableArn"
+        }
+      }
+    ]
+  }
+}

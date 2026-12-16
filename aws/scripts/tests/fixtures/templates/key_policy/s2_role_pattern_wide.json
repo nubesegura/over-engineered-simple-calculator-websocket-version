@@ -1,0 +1,28 @@
+{
+  "description": "Any role of the account",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "WorkloadRolesUse"
+            }
+          },
+          "Condition",
+          "ArnLike",
+          "aws:PrincipalArn"
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*"
+        }
+      }
+    ]
+  }
+}

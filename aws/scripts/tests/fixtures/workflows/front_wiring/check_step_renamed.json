@@ -1,0 +1,11 @@
+{
+  "description": "The configuration check is not found",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "- name: Validate environment configuration",
+      "new": "- name: Validate the configuration"
+    }
+  ]
+}

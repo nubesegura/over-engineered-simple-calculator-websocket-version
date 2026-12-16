@@ -1,0 +1,11 @@
+{
+  "description": "ci.yml stops covering main",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "      - develop\n      - main\n  workflow_call",
+      "new": "      - develop\n  workflow_call"
+    }
+  ]
+}

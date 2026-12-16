@@ -1,0 +1,26 @@
+{
+  "description": "The deny applies to AWS resource grants",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DenyDirectGrants"
+            }
+          },
+          "Condition",
+          "BoolIfExists",
+          "kms:GrantIsForAWSResource"
+        ],
+        "value": "true"
+      }
+    ]
+  }
+}

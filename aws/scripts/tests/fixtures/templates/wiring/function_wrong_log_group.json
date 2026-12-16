@@ -1,0 +1,20 @@
+{
+  "description": "Calculate logs into the handler group",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateFunction",
+          "Properties",
+          "LoggingConfig",
+          "LogGroup"
+        ],
+        "value": {
+          "Ref": "WsHandlerLogGroup"
+        }
+      }
+    ]
+  }
+}

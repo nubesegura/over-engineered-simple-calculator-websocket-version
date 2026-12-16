@@ -1,0 +1,11 @@
+{
+  "description": "The scan tools installed without hashes",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/security-scan.yml",
+      "old": "--require-hashes -r .github/security-scan/requirements-scan.txt",
+      "new": "-r .github/security-scan/requirements-scan.txt"
+    }
+  ]
+}

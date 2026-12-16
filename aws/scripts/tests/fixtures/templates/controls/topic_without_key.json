@@ -1,0 +1,16 @@
+{
+  "description": "Topic without the key",
+  "patches": {
+    "ops": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "AlertsTopic",
+          "Properties",
+          "KmsMasterKeyId"
+        ]
+      }
+    ]
+  }
+}

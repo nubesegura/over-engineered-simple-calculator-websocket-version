@@ -1,0 +1,11 @@
+{
+  "description": "report outputs",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/cfn_deploy.py",
+      "old": "    report(\"outputs check passed\")",
+      "new": "    report(f\"outputs check passed {outputs}\")"
+    }
+  ]
+}

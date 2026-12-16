@@ -1,0 +1,50 @@
+# Local secrets and environment files
+.env
+**/secrets.yml
+.secrets/
+
+# Terragrunt and Terraform (generated, never committed)
+**/.terragrunt-cache/
+.terraform/
+**/backend.tf
+**/provider.tf
+**/*.tfplan
+**/tfplan
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# AWS SAM build output
+.aws-sam/
+
+# Build artifacts of the Lambda packages
+.build/
+**/.build/
+
+# Python (virtual environments, caches, coverage and build output)
+**/.venv/
+**/__pycache__/
+**/*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+**/.import_linter_cache/
+.coverage
+**/.coverage
+htmlcov/
+.tox/
+build/
+dist/
+
+# Editors and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

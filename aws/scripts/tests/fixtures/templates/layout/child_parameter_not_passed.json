@@ -1,0 +1,17 @@
+{
+  "description": "The root stops passing the key to the api stack",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "KmsKeyArn"
+        ]
+      }
+    ]
+  }
+}

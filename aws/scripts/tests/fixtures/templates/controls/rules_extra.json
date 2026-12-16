@@ -1,0 +1,26 @@
+{
+  "description": "An unexpected rule",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Rules",
+          "Surplus"
+        ],
+        "value": {
+          "Assertions": [
+            {
+              "Assert": {
+                "Fn::Equals": [
+                  "a",
+                  "a"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The manual-run exception removed",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": " || github.event_name == 'workflow_dispatch'",
+      "new": ""
+    }
+  ]
+}

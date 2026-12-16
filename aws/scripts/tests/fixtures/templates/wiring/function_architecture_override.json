@@ -1,0 +1,19 @@
+{
+  "description": "An x86 override",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsHandlerFunction",
+          "Properties",
+          "Architectures"
+        ],
+        "value": [
+          "x86_64"
+        ]
+      }
+    ]
+  }
+}

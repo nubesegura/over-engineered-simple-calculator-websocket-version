@@ -1,0 +1,11 @@
+{
+  "description": "whitespace accepted",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "return environ.get(name, \"\").strip()",
+      "new": "return environ.get(name, \"\")"
+    }
+  ]
+}

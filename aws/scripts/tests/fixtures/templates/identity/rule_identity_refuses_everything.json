@@ -1,0 +1,24 @@
+{
+  "description": "An assertion that is always false",
+  "patches": {
+    "root": [
+      {
+        "op": "append",
+        "path": [
+          "Rules",
+          "IdentityPresent",
+          "Assertions"
+        ],
+        "value": {
+          "Assert": {
+            "Fn::Equals": [
+              "a",
+              "b"
+            ]
+          },
+          "AssertDescription": "never true"
+        }
+      }
+    ]
+  }
+}

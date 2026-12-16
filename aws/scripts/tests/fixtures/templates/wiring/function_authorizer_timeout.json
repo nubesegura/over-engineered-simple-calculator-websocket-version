@@ -1,0 +1,17 @@
+{
+  "description": "A long authorizer timeout",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerFunction",
+          "Properties",
+          "Timeout"
+        ],
+        "value": 30
+      }
+    ]
+  }
+}

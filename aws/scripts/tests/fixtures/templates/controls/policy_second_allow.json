@@ -1,0 +1,19 @@
+{
+  "description": "An Allow of Update:Delete",
+  "patches": {
+    "policy.root": [
+      {
+        "op": "append",
+        "path": [
+          "Statement"
+        ],
+        "value": {
+          "Effect": "Allow",
+          "Action": "Update:Delete",
+          "Principal": "*",
+          "Resource": "*"
+        }
+      }
+    ]
+  }
+}

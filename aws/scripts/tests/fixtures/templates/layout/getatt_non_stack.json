@@ -1,0 +1,23 @@
+{
+  "description": "The root reads an output of something that is not a nested stack",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsStack",
+          "Properties",
+          "Parameters",
+          "OpsPublisherDlqName"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "Elsewhere",
+            "Outputs.X"
+          ]
+        }
+      }
+    ]
+  }
+}

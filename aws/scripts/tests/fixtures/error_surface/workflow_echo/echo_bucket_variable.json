@@ -1,0 +1,11 @@
+{
+  "description": "echo bucket variable",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "echo \"Mode: $MODE\"",
+      "new": "echo \"bucket $ARTIFACTS_BUCKET\""
+    }
+  ]
+}

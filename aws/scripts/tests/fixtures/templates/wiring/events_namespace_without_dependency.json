@@ -1,0 +1,15 @@
+{
+  "description": "Namespace without the policy dependency",
+  "patches": {
+    "ops": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "OpsNamespace",
+          "DependsOn"
+        ]
+      }
+    ]
+  }
+}

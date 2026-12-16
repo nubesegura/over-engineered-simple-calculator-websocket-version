@@ -1,0 +1,23 @@
+{
+  "description": "The root reads an output the data stack lacks",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsStack",
+          "Properties",
+          "Parameters",
+          "OpsPublisherDlqName"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "DataStack",
+            "Outputs.Nope"
+          ]
+        }
+      }
+    ]
+  }
+}

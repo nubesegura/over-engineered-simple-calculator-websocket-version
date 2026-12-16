@@ -1,0 +1,22 @@
+{
+  "description": "Inverted condition in the api stack",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Conditions",
+          "UseCustomDomain"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "EnableWsCustomDomain"
+            },
+            "false"
+          ]
+        }
+      }
+    ]
+  }
+}

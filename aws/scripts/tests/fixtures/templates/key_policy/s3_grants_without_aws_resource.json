@@ -1,0 +1,24 @@
+{
+  "description": "Grants without the AWS-resource condition",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DeployRoleGrants"
+            }
+          },
+          "Condition",
+          "Bool"
+        ]
+      }
+    ]
+  }
+}

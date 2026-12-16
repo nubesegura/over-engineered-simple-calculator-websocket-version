@@ -1,0 +1,19 @@
+{
+  "description": "A service name changed",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "POWERTOOLS_SERVICE_NAME"
+        ],
+        "value": "publisher"
+      }
+    ]
+  }
+}

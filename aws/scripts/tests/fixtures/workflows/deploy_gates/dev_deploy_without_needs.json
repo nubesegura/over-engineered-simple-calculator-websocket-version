@@ -1,0 +1,11 @@
+{
+  "description": "The dev deploy does not wait for ci",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-dev.yml",
+      "old": "    needs: ci\n",
+      "new": ""
+    }
+  ]
+}

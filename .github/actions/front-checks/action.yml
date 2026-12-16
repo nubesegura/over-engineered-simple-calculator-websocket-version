@@ -1,0 +1,99 @@
+name: Front checks
+description: >-
+  Shared first steps of the deploy and destroy workflows, in this order: branch check,
+  configuration check (names only), AWS credentials through OIDC (one hour) and account check against
+  the AWS_ACCOUNT_ID secret. The script checks that need AWS (certificate, Cognito values, artifacts bucket,
+  account again) run in aws/scripts/cfn_deploy.py for a deploy and in aws/scripts/cfn_destroy.py for a destroy,
+  so this action never calls front_checks.py (a destroy must not depend on IAC_TOOL). The job needs the
+  permission id-token: write.
+
+inputs:
+  environment:
+    description: Target environment (dev or prod); also the GitHub environment name
+    required: true
+  role-arn:
+    description: Secret ROLE_ARN of the environment (role assumed through OIDC)
+    required: true
+  account-id:
+    description: Secret AWS_ACCOUNT_ID of the environment (expected account)
+    required: true
+  aws-region:
+    description: Variable AWS_REGION of the environment
+    required: true
+  role-session-name:
+    description: Session name of the assumed role
+    required: true
+  support-email-set:
+    description: Whether the secret SUPPORT_EMAIL is set ("true" or "false"; deploy only, empty skips the check); the value never enters this action
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # Each environment is a different AWS account and the branch decides which one:
+    # develop -> dev, main -> prod.
+    - name: Validate branch for the environment
+      shell: bash
+      env:
+        TARGET: ${{ inputs.environment }}
+        REF: ${{ github.ref }}
+      run: |
+        case "$TARGET:$REF" in
+          dev:refs/heads/develop | prod:refs/heads/main) ;;
+          *)
+            echo "::error::Branch $REF cannot run the '$TARGET' environment"
+            exit 1
+            ;;
+        esac
+
+    # Only the names of what is missing are printed, never a value.
+    - name: Validate environment configuration
+      shell: bash
+      env:
+        TARGET: ${{ inputs.environment }}
+        AWS_REGION_VALUE: ${{ inputs.aws-region }}
+        ROLE_ARN_SET: ${{ inputs.role-arn != '' }}
+        AWS_ACCOUNT_ID_SET: ${{ inputs.account-id != '' }}
+        SUPPORT_EMAIL_SET: ${{ inputs.support-email-set }}
+      run: |
+        missing=0
+        if [ -z "$AWS_REGION_VALUE" ]; then
+          echo "::error::Variable 'AWS_REGION' is not set in the '$TARGET' GitHub environment"
+          missing=1
+        elif [ "$AWS_REGION_VALUE" != "us-east-2" ]; then
+          # The scripts and the stacks are fixed to us-east-2.
+          echo "::error::Variable 'AWS_REGION' in the '$TARGET' GitHub environment must be us-east-2"
+          missing=1
+        fi
+        for secret in ROLE_ARN AWS_ACCOUNT_ID; do
+          flag="${secret}_SET"
+          [ "${!flag}" = "true" ] || { echo "::error::Secret '$secret' is not set in the '$TARGET' GitHub environment"; missing=1; }
+        done
+        if [ -n "$SUPPORT_EMAIL_SET" ] && [ "$SUPPORT_EMAIL_SET" != "true" ]; then
+          echo "::error::Secret 'SUPPORT_EMAIL' is not set in the '$TARGET' GitHub environment"
+          missing=1
+        fi
+        [ "$missing" -eq 0 ] || exit 1
+
+    - name: Configure AWS Credentials
+      uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+      with:
+        role-to-assume: ${{ inputs.role-arn }}
+        role-session-name: ${{ inputs.role-session-name }}
+        role-duration-seconds: 3600
+        mask-aws-account-id: "true"
+        aws-region: ${{ inputs.aws-region }}
+
+    - name: Verify target AWS account
+      shell: bash
+      env:
+        TARGET: ${{ inputs.environment }}
+        EXPECTED_ACCOUNT: ${{ inputs.account-id }}
+      run: |
+        ACTUAL_ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+        echo "::add-mask::$ACTUAL_ACCOUNT"
+        if [ "$ACTUAL_ACCOUNT" != "$EXPECTED_ACCOUNT" ]; then
+          echo "::error::The credentials do not point to the AWS account configured for the '$TARGET' GitHub environment"
+          exit 1
+        fi

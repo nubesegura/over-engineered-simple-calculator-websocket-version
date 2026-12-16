@@ -1,0 +1,11 @@
+{
+  "description": "A run can now cancel another",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "cancel-in-progress: false",
+      "new": "cancel-in-progress: true"
+    }
+  ]
+}

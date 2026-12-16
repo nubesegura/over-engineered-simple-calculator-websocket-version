@@ -1,0 +1,11 @@
+{
+  "description": "The custom rules scan ignores the switch",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/custom-rules-scan.yml",
+      "old": "vars.RUN_CI_ON_GITHUB != 'false' &&",
+      "new": "true &&"
+    }
+  ]
+}

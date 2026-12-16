@@ -1,0 +1,11 @@
+{
+  "description": "The validation step reads the pool id from a variable",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "TARGET: ${{ inputs.environment }}\n          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}",
+      "new": "TARGET: ${{ inputs.environment }}\n          COGNITO_USER_POOL_ID: ${{ vars.COGNITO_USER_POOL_ID }}"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "description": "Trust for an AWS principal too",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlLogsRole",
+          "Properties",
+          "AssumeRolePolicyDocument",
+          "Statement",
+          0,
+          "Principal"
+        ],
+        "value": {
+          "Service": "appsync.amazonaws.com",
+          "AWS": "*"
+        }
+      }
+    ]
+  }
+}

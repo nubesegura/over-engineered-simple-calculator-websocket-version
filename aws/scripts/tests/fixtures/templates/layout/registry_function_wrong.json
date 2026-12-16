@@ -1,0 +1,17 @@
+{
+  "description": "A prod function name in the registry differs from the template",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "mustNotExist",
+          "prod",
+          "functions",
+          0
+        ],
+        "value": "fnc-useast2-oecalc-ws-calculator-prod"
+      }
+    ]
+  }
+}

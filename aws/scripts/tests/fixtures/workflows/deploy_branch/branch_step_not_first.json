@@ -1,0 +1,11 @@
+{
+  "description": "A step runs before the branch step",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "    steps:\n      # First step:",
+      "new": "    steps:\n      - name: Early step\n        run: echo hi\n      # First step:"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "description": "The prod entry points to a file that does not exist",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "environments",
+          "prod",
+          "parameters"
+        ],
+        "value": "parameters/absent.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "iac tool check removed",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "    check_iac_tool(environ)\n    required",
+      "new": "    required"
+    }
+  ]
+}

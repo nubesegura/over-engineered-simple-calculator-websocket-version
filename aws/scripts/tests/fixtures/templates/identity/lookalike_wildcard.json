@@ -1,0 +1,29 @@
+{
+  "description": "The api expression carries a wildcard alternative",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "AllowedClientIdRegex"
+        ],
+        "value": {
+          "Fn::Join": [
+            "",
+            [
+              "^(.*|",
+              {
+                "Ref": "CognitoPublicAppClientId"
+              },
+              ")$"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

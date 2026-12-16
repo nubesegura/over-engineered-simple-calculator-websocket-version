@@ -1,0 +1,14 @@
+{
+  "description": "The dev file loses a mandatory tag",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "delete",
+        "path": [
+          "Tags",
+          "app-name"
+        ]
+      }
+    ]
+  }
+}

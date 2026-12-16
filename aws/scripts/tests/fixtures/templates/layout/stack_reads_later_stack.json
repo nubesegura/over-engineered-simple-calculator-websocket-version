@@ -1,0 +1,23 @@
+{
+  "description": "The security stack depends on an output of the api stack",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "SecurityStack",
+          "Properties",
+          "Parameters",
+          "KmsDeletionWindowDays"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "ApiStack",
+            "Outputs.GraphQlUrl"
+          ]
+        }
+      }
+    ]
+  }
+}

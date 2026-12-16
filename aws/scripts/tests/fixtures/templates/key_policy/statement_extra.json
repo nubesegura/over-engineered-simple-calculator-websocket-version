@@ -1,0 +1,24 @@
+{
+  "description": "An eleventh statement that is not the logs role one",
+  "patches": {
+    "security": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement"
+        ],
+        "value": {
+          "Sid": "Extra",
+          "Effect": "Deny",
+          "Principal": "*",
+          "Action": "kms:ScheduleKeyDeletion",
+          "Resource": "*"
+        }
+      }
+    ]
+  }
+}

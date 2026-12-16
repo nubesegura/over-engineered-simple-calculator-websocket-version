@@ -1,0 +1,21 @@
+{
+  "description": "Events with a wildcard expression",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsApi",
+          "Properties",
+          "EventConfig",
+          "AuthProviders",
+          0,
+          "CognitoConfig",
+          "AppIdClientRegex"
+        ],
+        "value": ".*"
+      }
+    ]
+  }
+}

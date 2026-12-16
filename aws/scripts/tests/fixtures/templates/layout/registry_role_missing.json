@@ -1,0 +1,16 @@
+{
+  "description": "The registry forgets the handler role in dev",
+  "patches": {
+    "stacks": [
+      {
+        "op": "delete",
+        "path": [
+          "mustNotExist",
+          "dev",
+          "roles",
+          2
+        ]
+      }
+    ]
+  }
+}

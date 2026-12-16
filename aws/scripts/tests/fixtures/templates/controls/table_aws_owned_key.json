@@ -1,0 +1,19 @@
+{
+  "description": "SSE on but not with the key",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "IdempotencyTable",
+          "Properties",
+          "SSESpecification"
+        ],
+        "value": {
+          "SSEEnabled": true
+        }
+      }
+    ]
+  }
+}

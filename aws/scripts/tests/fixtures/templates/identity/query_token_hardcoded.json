@@ -1,0 +1,18 @@
+{
+  "description": "The root fixes the switch to true",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "AcceptQueryToken"
+        ],
+        "value": "true"
+      }
+    ]
+  }
+}

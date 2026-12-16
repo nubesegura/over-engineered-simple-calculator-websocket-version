@@ -1,0 +1,34 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Modify",
+        "LogicalResourceId": "ApiStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "Replacement": "False",
+        "ChangeSetId": "nested-ApiStack"
+      }
+    }
+  ],
+  "nested": {
+    "nested-ApiStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Add",
+          "LogicalResourceId": "OtherLayerabcdef0123",
+          "ResourceType": "AWS::Lambda::LayerVersion"
+        }
+      },
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Remove",
+          "LogicalResourceId": "CoreLayer0123456789",
+          "ResourceType": "AWS::Lambda::LayerVersion"
+        }
+      }
+    ]
+  }
+}

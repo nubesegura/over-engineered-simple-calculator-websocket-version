@@ -1,0 +1,15 @@
+{
+  "description": "An optional tag appears",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Tags",
+          "cost-center"
+        ],
+        "value": "x"
+      }
+    ]
+  }
+}

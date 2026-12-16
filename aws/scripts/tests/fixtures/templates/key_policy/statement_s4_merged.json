@@ -1,0 +1,22 @@
+{
+  "description": "The DescribeKey statement of the log reader is gone",
+  "patches": {
+    "security": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "OperatorLogReadDescribe"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "description": "A ninth log group with no key",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Extra"
+        ],
+        "value": {
+          "Type": "AWS::Logs::LogGroup",
+          "Properties": {
+            "RetentionInDays": {
+              "Ref": "LogRetentionDays"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

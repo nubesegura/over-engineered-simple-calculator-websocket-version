@@ -1,0 +1,11 @@
+{
+  "description": "The prod caller forwards a mode",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "      mode: deploy\n",
+      "new": "      mode: ${{ inputs.mode || 'deploy' }}\n"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "Literal PITR",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "Properties",
+          "PointInTimeRecoverySpecification",
+          "PointInTimeRecoveryEnabled"
+        ],
+        "value": true
+      }
+    ]
+  }
+}

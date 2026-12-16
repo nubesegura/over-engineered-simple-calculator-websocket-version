@@ -1,0 +1,48 @@
+name: Deploy DEV
+
+# Gitflow: every push to develop deploys dev (only when the repository variable DEPLOY_ON_PUSH is 'true'; a manual run from develop always runs the checks and deploys, whatever RUN_CI_ON_GITHUB holds).
+# checkov:skip=CKV_GHA_7: the dispatch input (mode) is intentional and only chooses the run mode; deviation GHA-DISPATCH-INPUTS, review by 2027-03-31
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "deploy (default), review-only (change set, integrity check and guard; nothing is executed) or evidence (same, result recorded in the run summary)"
+        type: choice
+        options:
+          - deploy
+          - review-only
+          - evidence
+        default: deploy
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    # Same condition as `deploy`: a push needs RUN_CI_ON_GITHUB != 'false' and DEPLOY_ON_PUSH == 'true'; a manual run ignores both; either way the ref must be develop (a manual run from another branch stops here, before CI).
+    if: "(github.event_name == 'workflow_dispatch' || (vars.RUN_CI_ON_GITHUB != 'false' && vars.DEPLOY_ON_PUSH == 'true')) && github.ref == 'refs/heads/develop'"
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    # A skipped `ci` skips `deploy` too (no always() here); the condition is repeated so both jobs agree.
+    if: "(github.event_name == 'workflow_dispatch' || (vars.RUN_CI_ON_GITHUB != 'false' && vars.DEPLOY_ON_PUSH == 'true')) && github.ref == 'refs/heads/develop'"
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      id-token: write # the called workflow requests the OIDC token
+      contents: read
+    with:
+      environment: dev
+      mode: ${{ inputs.mode || 'deploy' }}
+    # Explicit secrets (no `secrets: inherit`): the called job sets `environment:`, so GitHub resolves these
+    # names from that environment's secrets; the repository secrets (scan tokens) never reach it.
+    secrets:
+      ROLE_ARN: ${{ secrets.ROLE_ARN }}
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+      COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+      COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+      COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}

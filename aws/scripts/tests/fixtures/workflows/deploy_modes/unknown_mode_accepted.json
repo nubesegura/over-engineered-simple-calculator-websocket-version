@@ -1,0 +1,11 @@
+{
+  "description": "An unknown mode is accepted",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "            *)\n              echo \"::error::Mode must be deploy",
+      "new": "            *) ;;\n            none)\n              echo \"::error::Mode must be deploy"
+    }
+  ]
+}

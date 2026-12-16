@@ -1,0 +1,18 @@
+{
+  "description": "A fifth function",
+  "patches": {
+    "api": [
+      {
+        "op": "copy",
+        "from": [
+          "Resources",
+          "CalculateFunction"
+        ],
+        "path": [
+          "Resources",
+          "ExtraFunction"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "description": "The integration points to the authorizer",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsHandlerIntegration",
+          "Properties",
+          "IntegrationUri"
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsAuthorizerFunction.Arn}/invocations"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "description": "The api expression holds one client",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "AllowedClientIdRegex"
+        ],
+        "value": {
+          "Fn::Join": [
+            "",
+            [
+              "^(",
+              {
+                "Ref": "CognitoAppClientId"
+              },
+              ")$"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

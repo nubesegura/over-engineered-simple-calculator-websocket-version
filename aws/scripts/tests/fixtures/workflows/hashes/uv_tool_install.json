@@ -1,0 +1,11 @@
+{
+  "description": "uv tool install of a bare package",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "pip install -r aws/scripts/requirements-dev.txt",
+      "new": "uv tool install cfn-lint"
+    }
+  ]
+}

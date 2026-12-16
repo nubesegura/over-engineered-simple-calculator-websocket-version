@@ -1,0 +1,18 @@
+{
+  "description": "Closed allow-list of the change set guard (design section 7.1). Every entry applies to the nested stack named in scope only. A pairedRemoval lets a Remove pass when an Add of the same type and the same id prefix (the id without its 10 hex suffix) is in the same nested change set. A replacement lets one resource be replaced (Modify with Replacement True or Conditional); its Remove is never allowed. The notice of an entry is printed when it matches.",
+  "entries": [
+    {
+      "kind": "pairedRemoval",
+      "scope": "ApiStack",
+      "type": "AWS::Lambda::LayerVersion",
+      "idPattern": "^CoreLayer[0-9a-f]{10}$"
+    },
+    {
+      "kind": "replacement",
+      "scope": "OpsStack",
+      "type": "AWS::SNS::Subscription",
+      "idPattern": "^AlertsEmailSubscription$",
+      "notice": "alert subscription will be replaced: the owner must confirm the new subscription"
+    }
+  ]
+}

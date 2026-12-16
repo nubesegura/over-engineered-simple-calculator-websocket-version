@@ -1,0 +1,26 @@
+{
+  "description": "Administration for a wildcard AWS principal",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "KeyAdministration"
+            }
+          },
+          "Principal"
+        ],
+        "value": {
+          "AWS": "*"
+        }
+      }
+    ]
+  }
+}

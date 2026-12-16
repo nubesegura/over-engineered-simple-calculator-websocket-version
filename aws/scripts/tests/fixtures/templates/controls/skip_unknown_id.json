@@ -1,0 +1,20 @@
+{
+  "description": "A skip that is not a recorded deviation",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "Metadata",
+          "checkov",
+          "skip",
+          0,
+          "id"
+        ],
+        "value": "CKV_AWS_999"
+      }
+    ]
+  }
+}

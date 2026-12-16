@@ -1,0 +1,17 @@
+{
+  "description": "Twelve-hour sessions",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "EventsLogsRole",
+          "Properties",
+          "MaxSessionDuration"
+        ],
+        "value": 43200
+      }
+    ]
+  }
+}

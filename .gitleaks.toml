@@ -1,0 +1,24 @@
+# Repository gitleaks configuration. Keeps every default rule and allows two reviewed test literals.
+title = "over-engineered-simple-calculator-websocket-version"
+
+[extend]
+useDefault = true
+
+# Fake bearer-like token used by a unit test to prove it is never logged.
+[[allowlists]]
+description = "Fake token literal in the calculate handler test"
+condition = "AND"
+paths = ['''aws/src/tests/services/calculate/test_calculate_handler\.py''']
+regexes = ['''eyJraWQiOiJzZWNyZXQtdG9rZW4''']
+
+# Synthetic JWT-shaped constants in the auth end-to-end test: header and payload decode to placeholder
+# claims ("id-0001", "acc-002") and the signature segment is plain text, so nothing is signed or usable.
+# Both the path and the exact literals must match, so a real token in this file or the same shape elsewhere still fails.
+[[allowlists]]
+description = "Synthetic JWT constants in the auth end-to-end test"
+condition = "AND"
+paths = ['''scripts/e2e/tests/test_auth_e2e\.py''']
+regexes = [
+  '''eyJhbGciOiJSUzI1NiJ9\.eyJzdWIiOiJpZC0wMDAxIn0\.c2lnbmF0dXJlLWlk''',
+  '''eyJhbGciOiJSUzI1NiJ9\.eyJzdWIiOiJhY2MtMDAyIn0\.c2lnbmF0dXJlLWFj''',
+]

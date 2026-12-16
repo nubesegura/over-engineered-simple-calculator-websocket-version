@@ -1,0 +1,16 @@
+{
+  "description": "Host name assertion removed",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "CustomDomainNeedsBoth",
+          "Assertions",
+          1
+        ]
+      }
+    ]
+  }
+}

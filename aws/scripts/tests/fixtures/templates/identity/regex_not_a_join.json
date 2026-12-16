@@ -1,0 +1,18 @@
+{
+  "description": "The ops expression is a wildcard literal",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsStack",
+          "Properties",
+          "Parameters",
+          "AllowedClientIdRegex"
+        ],
+        "value": ".*"
+      }
+    ]
+  }
+}

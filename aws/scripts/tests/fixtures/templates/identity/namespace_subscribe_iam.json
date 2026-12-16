@@ -1,0 +1,21 @@
+{
+  "description": "The namespace lets IAM subscribe",
+  "patches": {
+    "ops": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsNamespace",
+          "Properties",
+          "SubscribeAuthModes"
+        ],
+        "value": [
+          {
+            "AuthType": "AWS_IAM"
+          }
+        ]
+      }
+    ]
+  }
+}

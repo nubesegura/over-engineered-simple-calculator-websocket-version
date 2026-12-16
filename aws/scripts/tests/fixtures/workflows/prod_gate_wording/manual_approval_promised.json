@@ -1,0 +1,11 @@
+{
+  "description": "deploy.yml promises a manual approval gate for prod again",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "name provides the secrets and variables. Prod has no reviewer gate",
+      "new": "name provides the secrets and variables and, for prod, the manual approval gate. Prod has no reviewer gate"
+    }
+  ]
+}

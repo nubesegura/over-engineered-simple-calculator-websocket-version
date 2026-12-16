@@ -1,0 +1,14 @@
+{
+  "description": "No Throttles alarm",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "ThrottlesAlarm"
+        ]
+      }
+    ]
+  }
+}

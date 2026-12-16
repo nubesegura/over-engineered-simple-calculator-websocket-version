@@ -1,0 +1,24 @@
+{
+  "description": "Failed batches go to the stream ARN",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherFunction",
+          "Properties",
+          "Events",
+          "CalculationsStream",
+          "Properties",
+          "DestinationConfig",
+          "OnFailure",
+          "Destination"
+        ],
+        "value": {
+          "Ref": "CalculationsStreamArn"
+        }
+      }
+    ]
+  }
+}

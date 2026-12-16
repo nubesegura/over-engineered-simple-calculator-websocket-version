@@ -1,0 +1,19 @@
+{
+  "description": "PITR on the idempotency table",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "IdempotencyTable",
+          "Properties",
+          "PointInTimeRecoverySpecification"
+        ],
+        "value": {
+          "PointInTimeRecoveryEnabled": true
+        }
+      }
+    ]
+  }
+}

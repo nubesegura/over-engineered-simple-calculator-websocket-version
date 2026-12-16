@@ -1,0 +1,18 @@
+{
+  "description": "A literal topic ARN",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "AlarmTopicArn"
+        ],
+        "value": "arn:aws:sns:us-east-2:123456789012:topic"
+      }
+    ]
+  }
+}

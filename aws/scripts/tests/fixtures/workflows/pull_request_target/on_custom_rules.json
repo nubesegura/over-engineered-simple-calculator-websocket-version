@@ -1,0 +1,11 @@
+{
+  "description": "The custom rules scan runs on pull_request_target",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/custom-rules-scan.yml",
+      "old": "  pull_request:\n    branches: [develop, main]",
+      "new": "  pull_request_target:\n    branches: [develop, main]"
+    }
+  ]
+}

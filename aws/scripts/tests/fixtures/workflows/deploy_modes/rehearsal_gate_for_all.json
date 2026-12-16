@@ -1,0 +1,11 @@
+{
+  "description": "The rehearsal gate runs for every environment",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "        if: ${{ inputs.environment == 'prod' }}\n",
+      "new": ""
+    }
+  ]
+}

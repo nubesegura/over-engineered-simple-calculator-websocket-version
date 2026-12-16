@@ -1,0 +1,19 @@
+{
+  "description": "Authorizer group with another name",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerLogGroup",
+          "Properties",
+          "LogGroupName"
+        ],
+        "value": {
+          "Fn::Sub": "/aws/lambda/fnc-${StrippedRegion}-${Context}-${Workload}-other-${EnvironmentType}"
+        }
+      }
+    ]
+  }
+}

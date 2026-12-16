@@ -1,0 +1,26 @@
+{
+  "description": "A wildcard resource on a key statement",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "UseKeyThroughLogs"
+            }
+          },
+          "Resource"
+        ],
+        "value": "*"
+      }
+    ]
+  }
+}

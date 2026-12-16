@@ -1,0 +1,15 @@
+{
+  "description": "Prod gets a certificate parameter",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "wsCertificateParameter",
+          "prod"
+        ],
+        "value": "/oecalc/prod/ws-certificate-arn"
+      }
+    ]
+  }
+}

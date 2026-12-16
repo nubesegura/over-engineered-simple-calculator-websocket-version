@@ -1,0 +1,24 @@
+{
+  "description": "An Allow for every principal",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DeployRoleUse"
+            }
+          },
+          "Principal"
+        ],
+        "value": "*"
+      }
+    ]
+  }
+}

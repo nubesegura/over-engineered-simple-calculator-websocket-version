@@ -1,0 +1,17 @@
+{
+  "description": "Provisioned billing",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "Properties",
+          "BillingMode"
+        ],
+        "value": "PROVISIONED"
+      }
+    ]
+  }
+}

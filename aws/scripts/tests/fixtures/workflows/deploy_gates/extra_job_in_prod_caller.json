@@ -1,0 +1,11 @@
+{
+  "description": "The prod caller has a third job",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "  deploy:\n    needs: ci\n",
+      "new": "  extra:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n\n  deploy:\n    needs: ci\n"
+    }
+  ]
+}

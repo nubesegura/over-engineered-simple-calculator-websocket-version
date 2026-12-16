@@ -1,0 +1,15 @@
+{
+  "description": "Prod without X-Ray",
+  "patches": {
+    "params.prod": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "EnableXRay"
+        ],
+        "value": "false"
+      }
+    ]
+  }
+}

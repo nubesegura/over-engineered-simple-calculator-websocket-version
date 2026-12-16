@@ -1,0 +1,178 @@
+name: AWS CI
+
+# Isolated CI quality gate for the AWS assets (Python backend and CLI, CloudFormation and SAM templates,
+# deploy scripts). It uses no AWS credentials. Pull requests reach it through ci.yml, and the deploy workflows
+# reach it through ci.yml too (workflow_call); it has no push trigger of its own.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# Every run gets its own group from the run id: it never waits for, never replaces and is never
+# cancelled by another run, so no pending deploy run is dropped. On pull requests ci.yml
+# calls this workflow, and a newer push to the pull request cancels that whole run.
+concurrency:
+  group: aws-ci-run-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.14"
+
+jobs:
+  python:
+    name: AWS Python (backend and CLI lint, types, layers, tests)
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            aws/src/requirements-dev.txt
+            aws/src/calc_core/pyproject.toml
+            cli/pyproject.toml
+
+      - name: Install Dependencies
+        run: pip install -r aws/src/requirements-dev.txt -e aws/src/calc_core -e cli
+
+      - name: Ruff (backend lint and format)
+        working-directory: aws/src/calc_core
+        run: |
+          ruff check ..
+          ruff format --check ..
+
+      - name: Mypy (strict)
+        working-directory: aws/src/calc_core
+        run: mypy
+
+      - name: Import Linter (hexagonal layers)
+        working-directory: aws/src/calc_core
+        run: lint-imports
+
+      # The APPSYNC_JS handler tests (and the identity check of the inline copies) run through Node, which is
+      # preinstalled on the runner image; without Node they would skip, so its presence is checked here.
+      - name: Node available for the APPSYNC_JS tests
+        run: node --version
+
+      - name: Pytest (backend, coverage >= 85%)
+        working-directory: aws/src/calc_core
+        run: pytest
+
+      - name: Ruff (CLI lint and format)
+        working-directory: cli
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Mypy (CLI, strict)
+        working-directory: cli
+        run: mypy
+
+      - name: Pytest (CLI, coverage >= 85%)
+        working-directory: cli
+        run: pytest
+
+  # Offline: no AWS credentials. Tools are pinned; checkov reads the skips declared in each
+  # resource Metadata.
+  cloudformation:
+    name: AWS CloudFormation (cfn-lint, sam validate, checkov, identifiers)
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Pinned Tools
+        run: |
+          # Separate venvs: checkov and aws-sam-cli pin different boto3 versions. Every install is
+          # hash-locked (aws/scripts/locks); the top-level pins live in the matching .in files.
+          # cfn-lint is 1.53.3 (aws/scripts/locks/cfn.in), the version aws-sam-cli 1.167.0 allows: newer
+          # aws-sam-cli releases need a newer cfn-lint, and 1.63.0 still rejects
+          # Globals.Function.AutoPublishAliasAllProperties (E3724). Re-test the templates on every bump.
+          python -m venv "$RUNNER_TEMP/cfn-venv"
+          "$RUNNER_TEMP/cfn-venv/bin/python" -m pip install --disable-pip-version-check \
+            --require-hashes -r aws/scripts/locks/requirements-cfn.txt
+          python -m venv "$RUNNER_TEMP/checkov-venv"
+          "$RUNNER_TEMP/checkov-venv/bin/python" -m pip install --disable-pip-version-check \
+            --require-hashes -r aws/scripts/locks/requirements-checkov.txt
+          echo "$RUNNER_TEMP/cfn-venv/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/checkov-venv/bin" >> "$GITHUB_PATH"
+
+      - name: cfn-lint
+        run: |
+          set -euo pipefail
+          cfn-lint --regions us-east-2 -- \
+            aws/cloudformation/templates/root.yaml aws/cloudformation/templates/nested/*.yaml
+
+      - name: SAM Validate (lint)
+        env:
+          AWS_DEFAULT_REGION: us-east-2
+          AWS_ACCESS_KEY_ID: dummy
+          AWS_SECRET_ACCESS_KEY: dummy
+        run: |
+          set -euo pipefail
+          for template in aws/cloudformation/templates/root.yaml aws/cloudformation/templates/nested/*.yaml; do
+            sam validate --lint --region us-east-2 --template-file "$template"
+          done
+
+      - name: Checkov
+        run: checkov -d aws/cloudformation/templates --framework cloudformation --compact --quiet
+
+      # Account ids and ARN values stay out of versioned files; the script holds the rules, the exclusions
+      # and its own negative test.
+      - name: No identifiers
+        run: bash scripts/ci/no_identifiers.sh
+
+  scripts:
+    name: AWS scripts and template tests (ruff, mypy, pytest)
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: aws/scripts
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            aws/scripts/requirements.txt
+            aws/scripts/requirements-dev.txt
+
+      - name: Install Dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Ruff (lint and format)
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Mypy (strict)
+        run: mypy .
+
+      - name: Pytest (coverage >= 85%)
+        run: pytest

@@ -1,0 +1,11 @@
+{
+  "description": "iac tool value printed",
+  "edits": [
+    {
+      "op": "replace",
+      "file": "aws/scripts/front_checks.py",
+      "old": "raise FrontCheckError(\"IAC_TOOL must be 'cloudformation'\")",
+      "new": "raise FrontCheckError(f\"IAC_TOOL {environ['IAC_TOOL']} must be 'cloudformation'\")"
+    }
+  ]
+}

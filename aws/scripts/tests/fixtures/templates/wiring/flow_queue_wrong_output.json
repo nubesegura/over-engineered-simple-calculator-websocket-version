@@ -1,0 +1,23 @@
+{
+  "description": "The queue ARN is its name",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "ApiStack",
+          "Properties",
+          "Parameters",
+          "OpsPublisherDlqArn"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "DataStack",
+            "Outputs.OpsPublisherDlqName"
+          ]
+        }
+      }
+    ]
+  }
+}

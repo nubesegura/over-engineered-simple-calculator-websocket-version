@@ -1,0 +1,14 @@
+{
+  "description": "No default route response",
+  "patches": {
+    "api": [
+      {
+        "op": "delete",
+        "path": [
+          "Resources",
+          "DefaultRouteResponse"
+        ]
+      }
+    ]
+  }
+}

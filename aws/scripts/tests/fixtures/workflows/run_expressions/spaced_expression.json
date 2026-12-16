@@ -1,0 +1,11 @@
+{
+  "description": "An expression with extra spaces",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "echo \"Mode: $MODE\"",
+      "new": "echo \"Mode: ${{secrets.X}}\""
+    }
+  ]
+}

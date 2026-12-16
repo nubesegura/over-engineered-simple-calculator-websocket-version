@@ -1,0 +1,11 @@
+{
+  "description": "The script does not get the typed name",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "CONFIRM_REPOSITORY: ${{ inputs.confirm }}",
+      "new": "CONFIRM_REPOSITORY: ${{ inputs.mode }}"
+    }
+  ]
+}

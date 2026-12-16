@@ -1,0 +1,17 @@
+{
+  "description": "Literal deletion protection",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "IdempotencyTable",
+          "Properties",
+          "DeletionProtectionEnabled"
+        ],
+        "value": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "description": "A literal connect throttle",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WebSocketStage",
+          "Properties",
+          "RouteSettings",
+          "$connect",
+          "ThrottlingRateLimit"
+        ],
+        "value": 100000
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "description": "A Deny in an identity policy",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "GraphQlDataSourceRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "HistoryQuery"
+            }
+          },
+          "Effect"
+        ],
+        "value": "Deny"
+      }
+    ]
+  }
+}

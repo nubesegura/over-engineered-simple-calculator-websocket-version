@@ -1,0 +1,15 @@
+{
+  "description": "The repository tag differs from the registry",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Tags",
+          "repo-name"
+        ],
+        "value": "another-repository"
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "description": "An explicit WebSocket deployment",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsDeployment"
+        ],
+        "value": {
+          "Type": "AWS::ApiGatewayV2::Deployment",
+          "Properties": {}
+        }
+      }
+    ]
+  }
+}

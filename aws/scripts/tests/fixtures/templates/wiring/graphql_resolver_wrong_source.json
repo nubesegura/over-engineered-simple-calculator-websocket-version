@@ -1,0 +1,22 @@
+{
+  "description": "History on the calculate data source",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "HistoryResolver",
+          "Properties",
+          "DataSourceName"
+        ],
+        "value": {
+          "Fn::GetAtt": [
+            "CalculateDataSource",
+            "Name"
+          ]
+        }
+      }
+    ]
+  }
+}

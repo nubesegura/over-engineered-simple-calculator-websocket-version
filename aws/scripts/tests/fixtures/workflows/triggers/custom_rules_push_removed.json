@@ -1,0 +1,11 @@
+{
+  "description": "The custom rules scan loses its push trigger",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/custom-rules-scan.yml",
+      "old": "  push:\n    branches: [develop, main]\n",
+      "new": ""
+    }
+  ]
+}

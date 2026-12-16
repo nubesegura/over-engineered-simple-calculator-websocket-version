@@ -1,0 +1,16 @@
+{
+  "description": "Tracing always on",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Globals",
+          "Function",
+          "Tracing"
+        ],
+        "value": "Active"
+      }
+    ]
+  }
+}

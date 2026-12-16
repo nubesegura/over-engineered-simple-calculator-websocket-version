@@ -1,0 +1,11 @@
+{
+  "description": "The destroy job has no timeout",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "    timeout-minutes: 120\n",
+      "new": ""
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "deploy.yml no longer names the compensating gates",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "PROD_NESTED_POLICY_REHEARSAL and the OIDC subject",
+      "new": "PROD_NESTED_POLICY_REHEARSAL"
+    }
+  ]
+}

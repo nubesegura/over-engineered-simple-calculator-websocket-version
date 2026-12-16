@@ -1,0 +1,17 @@
+{
+  "description": "A literal table name",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "Properties",
+          "TableName"
+        ],
+        "value": "calculations"
+      }
+    ]
+  }
+}

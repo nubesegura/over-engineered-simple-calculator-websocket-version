@@ -1,0 +1,15 @@
+{
+  "description": "A user pool id in a file",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "CognitoUserPoolId"
+        ],
+        "value": "us-east-2_ExamplePool"
+      }
+    ]
+  }
+}

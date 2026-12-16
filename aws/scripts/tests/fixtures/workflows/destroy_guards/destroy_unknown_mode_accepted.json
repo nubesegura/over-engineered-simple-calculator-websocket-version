@@ -1,0 +1,11 @@
+{
+  "description": "The destroy accepts an unknown mode",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "            *)\n              echo \"::error::Mode must be plan or destroy",
+      "new": "            *) ;;\n            none)\n              echo \"::error::Mode must be plan or destroy"
+    }
+  ]
+}

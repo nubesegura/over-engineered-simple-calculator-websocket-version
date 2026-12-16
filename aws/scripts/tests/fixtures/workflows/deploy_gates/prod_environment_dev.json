@@ -1,0 +1,11 @@
+{
+  "description": "The prod caller targets dev",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "      environment: prod\n",
+      "new": "      environment: dev\n"
+    }
+  ]
+}

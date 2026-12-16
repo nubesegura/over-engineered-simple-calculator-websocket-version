@@ -1,0 +1,18 @@
+{
+  "description": "The root holds a resource that is not a nested stack",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Extra"
+        ],
+        "value": {
+          "Type": "AWS::SNS::Topic",
+          "Properties": {}
+        }
+      }
+    ]
+  }
+}

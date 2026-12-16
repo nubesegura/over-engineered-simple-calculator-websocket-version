@@ -1,0 +1,11 @@
+{
+  "description": "An install the shell parser cannot read",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/ci.yml",
+      "old": "pip install -r aws/scripts/requirements-dev.txt",
+      "new": "pip install \"cfn-lint"
+    }
+  ]
+}

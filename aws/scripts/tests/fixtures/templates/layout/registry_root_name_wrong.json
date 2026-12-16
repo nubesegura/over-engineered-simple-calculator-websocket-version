@@ -1,0 +1,16 @@
+{
+  "description": "The dev root stack name differs",
+  "patches": {
+    "stacks": [
+      {
+        "op": "set",
+        "path": [
+          "environments",
+          "dev",
+          "rootStack"
+        ],
+        "value": "stk-useast2-oecalc-ws-development"
+      }
+    ]
+  }
+}

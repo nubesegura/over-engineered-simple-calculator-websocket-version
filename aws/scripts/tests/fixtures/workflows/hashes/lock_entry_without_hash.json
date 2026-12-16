@@ -1,0 +1,10 @@
+{
+  "description": "A lock file with an entry that has no hash",
+  "edits": [
+    {
+      "op": "add",
+      "file": "aws/scripts/locks/requirements-extra.txt",
+      "text": "left-pad==1.0.0\n"
+    }
+  ]
+}

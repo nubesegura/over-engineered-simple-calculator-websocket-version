@@ -1,0 +1,21 @@
+{
+  "description": "The address in a variable",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculateFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "LOG_LEVEL"
+        ],
+        "value": {
+          "Ref": "SupportEmail"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "The prod caller accepts a mode",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy-prod.yml",
+      "old": "  workflow_dispatch:\n\npermissions",
+      "new": "  workflow_dispatch:\n    inputs:\n      mode:\n        type: choice\n        options:\n          - deploy\n          - evidence\n        default: deploy\n\npermissions"
+    }
+  ]
+}

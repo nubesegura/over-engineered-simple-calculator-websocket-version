@@ -1,0 +1,28 @@
+{
+  "description": "Key statement on a table ARN",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "OpsPublisherRole",
+          "Properties",
+          "Policies",
+          0,
+          "PolicyDocument",
+          "Statement",
+          {
+            "where": {
+              "Sid": "UseKeyThroughStreamQueueAndLogs"
+            }
+          },
+          "Resource"
+        ],
+        "value": {
+          "Ref": "CalculationsTableArn"
+        }
+      }
+    ]
+  }
+}

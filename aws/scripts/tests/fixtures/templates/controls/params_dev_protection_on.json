@@ -1,0 +1,15 @@
+{
+  "description": "Dev with deletion protection",
+  "patches": {
+    "params.dev": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "TableDeletionProtection"
+        ],
+        "value": "true"
+      }
+    ]
+  }
+}

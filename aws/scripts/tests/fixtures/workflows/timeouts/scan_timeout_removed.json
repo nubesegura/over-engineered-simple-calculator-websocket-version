@@ -1,0 +1,11 @@
+{
+  "description": "A scan job without a timeout",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/security-scan.yml",
+      "old": "    timeout-minutes: 10\n    steps:\n      - name: Check that the rules token",
+      "new": "    steps:\n      - name: Check that the rules token"
+    }
+  ]
+}

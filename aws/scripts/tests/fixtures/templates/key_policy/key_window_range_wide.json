@@ -1,0 +1,16 @@
+{
+  "description": "The window parameter accepts up to a year",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Parameters",
+          "KmsDeletionWindowDays",
+          "MaxValue"
+        ],
+        "value": 365
+      }
+    ]
+  }
+}

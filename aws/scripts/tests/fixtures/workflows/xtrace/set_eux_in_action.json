@@ -1,0 +1,11 @@
+{
+  "description": "The action turns on tracing with other flags",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "        case \"$TARGET:$REF\" in",
+      "new": "        set -eux\n        case \"$TARGET:$REF\" in"
+    }
+  ]
+}

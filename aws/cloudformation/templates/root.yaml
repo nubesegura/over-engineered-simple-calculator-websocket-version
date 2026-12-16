@@ -1,0 +1,330 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Over-engineered calculator, WebSocket version: root stack with the nested stacks security,
+  data, ops and api (created in that order).
+
+# TemplateURL holds local paths on purpose: sam package uploads the children and rewrites them.
+Metadata:
+  cfn-lint:
+    config:
+      ignore_checks:
+        - W3002
+
+Parameters:
+  EnvironmentType:
+    Type: String
+    Description: Environment type (dev or prod)
+    AllowedValues: [dev, prod]
+
+  Context:
+    Type: String
+    Description: Workload context acronym
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  Workload:
+    Type: String
+    Description: Workload acronym inside the context
+    AllowedPattern: ^[a-z][a-z0-9]{1,15}$
+
+  StrippedRegion:
+    Type: String
+    Description: Region without dashes, used in resource names (for example useast2)
+    AllowedPattern: ^[a-z]{2}[a-z0-9]{4,12}$
+
+  PermissionsBoundaryName:
+    Type: String
+    Description: Name of the baseline permissions boundary policy attached to every role
+    AllowedPattern: ^iamp-[a-z0-9]+-baseline-boundary-org$
+
+  DeployRoleName:
+    Type: String
+    Description: Name of the deployment role; used only in a key policy condition
+    AllowedPattern: ^[A-Za-z0-9+=,.@_/-]{1,512}$
+
+  LogRetentionDays:
+    Type: Number
+    Description: Retention of every log group in days
+    AllowedValues: [14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+
+  KmsDeletionWindowDays:
+    Type: Number
+    Description: Pending deletion window of the key in days (7 in dev, 30 in prod)
+    MinValue: 7
+    MaxValue: 30
+
+  TablePointInTimeRecovery:
+    Type: String
+    Description: Point-in-time recovery on the calculations table
+    AllowedValues: ["true", "false"]
+
+  TableDeletionProtection:
+    Type: String
+    Description: Deletion protection on both tables
+    AllowedValues: ["true", "false"]
+
+  TableContributorInsights:
+    Type: String
+    Description: Contributor Insights on the calculations table
+    AllowedValues: ["true", "false"]
+
+  EnableXRay:
+    Type: String
+    Description: Active tracing on the functions and the GraphQL API
+    AllowedValues: ["true", "false"]
+
+  WsThrottlingRateLimit:
+    Type: Number
+    Description: Steady-state requests per second of the WebSocket stage
+    MinValue: 1
+
+  WsThrottlingBurstLimit:
+    Type: Number
+    Description: Burst of requests of the WebSocket stage
+    MinValue: 1
+
+  ConnectThrottlingRateLimit:
+    Type: Number
+    Description: Steady-state connections per second allowed on the connect route
+    MinValue: 1
+
+  ConnectThrottlingBurstLimit:
+    Type: Number
+    Description: Burst of connections allowed on the connect route
+    MinValue: 1
+
+  AcceptQueryToken:
+    Type: String
+    Description: Accept the token as a query parameter on the WebSocket connection (dev only)
+    AllowedValues: ["true", "false"]
+
+  EnableWsCustomDomain:
+    Type: String
+    Description: Create the WebSocket custom domain (dev only); the host name arrives as a run-time value
+    AllowedValues: ["true", "false"]
+
+  WsCertificateArn:
+    Type: String
+    Description: Regional certificate of the custom domain, supplied at deploy time; empty unless the custom domain is on
+    Default: ''
+    AllowedPattern: ^(arn:[a-z-]+:acm:[a-z0-9-]+:[0-9]{12}:certificate/[0-9a-f-]{36})?$
+
+  WsDomainName:
+    Type: String
+    Description: Host name of the custom domain, supplied at deploy time; empty unless the custom domain is on
+    Default: ''
+    AllowedPattern: ^$|^ws\.[a-z0-9]([a-z0-9.-]*[a-z0-9])?$
+
+  ApiGatewayCloudWatchRoleArn:
+    Type: String
+    Description: Role that API Gateway uses to write logs (account setting), supplied at deploy time; empty when the account has none
+    Default: ''
+    AllowedPattern: ^(arn:[a-z-]+:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+)?$
+
+  CognitoUserPoolId:
+    Type: String
+    Description: Id of the shared user pool (supplied at deploy time, not a secret)
+    AllowedPattern: ^[a-z]{2}-[a-z]+-[0-9]_[A-Za-z0-9]+$
+
+  CognitoAppClientId:
+    Type: String
+    Description: App client id of the web page, one of the two accepted clients (supplied at deploy time, not a secret)
+    AllowedPattern: ^[a-z0-9]{20,128}$
+
+  CognitoPublicAppClientId:
+    Type: String
+    Description: App client id of the public command-line client, the other accepted client (supplied at deploy time, not a secret)
+    AllowedPattern: ^[a-z0-9]{20,128}$
+
+  SupportEmail:
+    Type: String
+    Description: Recipient of the alerts subscription (supplied at deploy time)
+    NoEcho: true
+    AllowedPattern: ^[^@\s]+@[^@\s]+$
+
+Rules:
+  IdentityPresent:
+    Assertions:
+      - Assert: !Not [!Equals [!Ref CognitoUserPoolId, ""]]
+        AssertDescription: CognitoUserPoolId must not be empty
+      - Assert: !Not [!Equals [!Ref CognitoAppClientId, ""]]
+        AssertDescription: CognitoAppClientId must not be empty
+      - Assert: !Not [!Equals [!Ref CognitoPublicAppClientId, ""]]
+        AssertDescription: CognitoPublicAppClientId must not be empty
+      - Assert: !Not [!Equals [!Ref CognitoAppClientId, !Ref CognitoPublicAppClientId]]
+        AssertDescription: The two app client ids must differ (a copy error would drop one of the two clients)
+
+  SupportEmailPresent:
+    Assertions:
+      - Assert: !Not [!Equals [!Ref SupportEmail, ""]]
+        AssertDescription: SupportEmail must not be empty, so every alarm has a receiver
+
+  ProdNoQueryToken:
+    RuleCondition: !Equals [!Ref EnvironmentType, prod]
+    Assertions:
+      - Assert: !Equals [!Ref AcceptQueryToken, "false"]
+        AssertDescription: Prod accepts the token in the header only; AcceptQueryToken must be false
+
+  NonDevNoCustomDomain:
+    RuleCondition: !Not [!Equals [!Ref EnvironmentType, dev]]
+    Assertions:
+      - Assert: !Equals [!Ref EnableWsCustomDomain, "false"]
+        AssertDescription: The custom domain is dev only; EnableWsCustomDomain must be false outside dev
+      - Assert: !Equals [!Ref WsCertificateArn, ""]
+        AssertDescription: WsCertificateArn must be empty outside dev
+      - Assert: !Equals [!Ref WsDomainName, ""]
+        AssertDescription: WsDomainName must be empty outside dev
+
+  CustomDomainNeedsBoth:
+    RuleCondition: !Equals [!Ref EnableWsCustomDomain, "true"]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref WsCertificateArn, ""]]
+        AssertDescription: The custom domain needs WsCertificateArn
+      - Assert: !Not [!Equals [!Ref WsDomainName, ""]]
+        AssertDescription: The custom domain needs WsDomainName
+
+  ProdInvariants:
+    RuleCondition: !Equals [!Ref EnvironmentType, prod]
+    Assertions:
+      - Assert: !Equals [!Ref TableDeletionProtection, "true"]
+        AssertDescription: Prod requires TableDeletionProtection true
+      - Assert: !Equals [!Ref TablePointInTimeRecovery, "true"]
+        AssertDescription: Prod requires TablePointInTimeRecovery true
+      - Assert: !Equals [!Ref TableContributorInsights, "true"]
+        AssertDescription: Prod requires TableContributorInsights true
+      - Assert: !Equals [!Ref EnableXRay, "true"]
+        AssertDescription: Prod requires EnableXRay true
+      - Assert: !Equals [!Ref KmsDeletionWindowDays, "30"]
+        AssertDescription: Prod requires KmsDeletionWindowDays 30
+      - Assert: !Contains [["90", "120", "150", "180", "365", "400", "545", "731", "1096", "1827", "2192", "2557", "2922", "3288", "3653"], !Ref LogRetentionDays]
+        AssertDescription: Prod requires LogRetentionDays of at least 90
+
+  DevInvariants:
+    RuleCondition: !Equals [!Ref EnvironmentType, dev]
+    Assertions:
+      - Assert: !Equals [!Ref TableDeletionProtection, "false"]
+        AssertDescription: Dev requires TableDeletionProtection false so the stack can be destroyed
+
+Conditions:
+  UseCustomDomain: !Equals [!Ref EnableWsCustomDomain, "true"]
+
+Resources:
+  SecurityStack:
+    Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: nested/security.yaml
+      Parameters:
+        EnvironmentType: !Ref EnvironmentType
+        Context: !Ref Context
+        Workload: !Ref Workload
+        StrippedRegion: !Ref StrippedRegion
+        KmsDeletionWindowDays: !Ref KmsDeletionWindowDays
+        DeployRoleName: !Ref DeployRoleName
+        ApiGatewayCloudWatchRoleArn: !Ref ApiGatewayCloudWatchRoleArn
+
+  DataStack:
+    Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: nested/data.yaml
+      Parameters:
+        EnvironmentType: !Ref EnvironmentType
+        Context: !Ref Context
+        Workload: !Ref Workload
+        StrippedRegion: !Ref StrippedRegion
+        KmsKeyArn: !GetAtt SecurityStack.Outputs.KmsKeyArn
+        TablePointInTimeRecovery: !Ref TablePointInTimeRecovery
+        TableDeletionProtection: !Ref TableDeletionProtection
+        TableContributorInsights: !Ref TableContributorInsights
+
+  OpsStack:
+    Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: nested/ops.yaml
+      Parameters:
+        EnvironmentType: !Ref EnvironmentType
+        Context: !Ref Context
+        Workload: !Ref Workload
+        StrippedRegion: !Ref StrippedRegion
+        PermissionsBoundaryName: !Ref PermissionsBoundaryName
+        KmsKeyArn: !GetAtt SecurityStack.Outputs.KmsKeyArn
+        LogRetentionDays: !Ref LogRetentionDays
+        CognitoUserPoolId: !Ref CognitoUserPoolId
+        AllowedClientIdRegex: !Join ["", ["^(", !Ref CognitoAppClientId, "|", !Ref CognitoPublicAppClientId, ")$"]]
+        OpsPublisherDlqName: !GetAtt DataStack.Outputs.OpsPublisherDlqName
+        SupportEmail: !Ref SupportEmail
+
+  ApiStack:
+    Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      TemplateURL: nested/api.yaml
+      Parameters:
+        EnvironmentType: !Ref EnvironmentType
+        Context: !Ref Context
+        Workload: !Ref Workload
+        StrippedRegion: !Ref StrippedRegion
+        PermissionsBoundaryName: !Ref PermissionsBoundaryName
+        KmsKeyArn: !GetAtt SecurityStack.Outputs.KmsKeyArn
+        LogRetentionDays: !Ref LogRetentionDays
+        EnableXRay: !Ref EnableXRay
+        AlarmTopicArn: !GetAtt OpsStack.Outputs.AlertsTopicArn
+        CognitoUserPoolId: !Ref CognitoUserPoolId
+        CognitoAppClientId: !Ref CognitoAppClientId
+        CognitoPublicAppClientId: !Ref CognitoPublicAppClientId
+        AllowedClientIdRegex: !Join ["", ["^(", !Ref CognitoAppClientId, "|", !Ref CognitoPublicAppClientId, ")$"]]
+        AcceptQueryToken: !Ref AcceptQueryToken
+        CalculationsTableName: !GetAtt DataStack.Outputs.CalculationsTableName
+        CalculationsTableArn: !GetAtt DataStack.Outputs.CalculationsTableArn
+        CalculationsStreamArn: !GetAtt DataStack.Outputs.CalculationsStreamArn
+        IdempotencyTableName: !GetAtt DataStack.Outputs.IdempotencyTableName
+        IdempotencyTableArn: !GetAtt DataStack.Outputs.IdempotencyTableArn
+        OpsPublisherDlqArn: !GetAtt DataStack.Outputs.OpsPublisherDlqArn
+        EventsHttpDomain: !GetAtt OpsStack.Outputs.EventsHttpDomain
+        OpsNamespaceArn: !GetAtt OpsStack.Outputs.OpsNamespaceArn
+        WsThrottlingRateLimit: !Ref WsThrottlingRateLimit
+        WsThrottlingBurstLimit: !Ref WsThrottlingBurstLimit
+        ConnectThrottlingRateLimit: !Ref ConnectThrottlingRateLimit
+        ConnectThrottlingBurstLimit: !Ref ConnectThrottlingBurstLimit
+        EnableWsCustomDomain: !Ref EnableWsCustomDomain
+        WsCertificateArn: !Ref WsCertificateArn
+        WsDomainName: !Ref WsDomainName
+
+Outputs:
+  Region:
+    Description: Region of the stack
+    Value: !Ref AWS::Region
+
+  UserPoolId:
+    Description: Id of the shared user pool
+    Value: !Ref CognitoUserPoolId
+
+  UserPoolClientId:
+    Description: App client id of the public command-line client
+    Value: !Ref CognitoPublicAppClientId
+
+  GraphQlUrl:
+    Description: GraphQL endpoint
+    Value: !GetAtt ApiStack.Outputs.GraphQlUrl
+
+  WebSocketUrl:
+    Description: WebSocket endpoint of the user sessions
+    Value: !GetAtt ApiStack.Outputs.WebSocketUrl
+
+  WebSocketCustomUrl:
+    Condition: UseCustomDomain
+    Description: WebSocket endpoint on the custom domain
+    Value: !Sub "wss://${WsDomainName}"
+
+  EventsHttpDomain:
+    Description: HTTP domain of the Events API
+    Value: !GetAtt OpsStack.Outputs.EventsHttpDomain
+
+  EventsRealtimeDomain:
+    Description: Real-time domain of the Events API
+    Value: !GetAtt OpsStack.Outputs.EventsRealtimeDomain

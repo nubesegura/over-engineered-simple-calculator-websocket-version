@@ -1,0 +1,16 @@
+{
+  "description": "Certificate assertion removed",
+  "patches": {
+    "root": [
+      {
+        "op": "delete",
+        "path": [
+          "Rules",
+          "NonDevNoCustomDomain",
+          "Assertions",
+          1
+        ]
+      }
+    ]
+  }
+}

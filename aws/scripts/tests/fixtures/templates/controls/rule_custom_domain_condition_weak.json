@@ -1,0 +1,23 @@
+{
+  "description": "The rule never applies",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Rules",
+          "NonDevNoCustomDomain",
+          "RuleCondition"
+        ],
+        "value": {
+          "Fn::Equals": [
+            {
+              "Ref": "EnvironmentType"
+            },
+            "staging"
+          ]
+        }
+      }
+    ]
+  }
+}

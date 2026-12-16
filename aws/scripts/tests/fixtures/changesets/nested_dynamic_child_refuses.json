@@ -1,0 +1,44 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Dynamic",
+        "LogicalResourceId": "DataStack",
+        "ResourceType": "AWS::CloudFormation::Stack",
+        "ChangeSetId": "nested-DataStack"
+      }
+    }
+  ],
+  "nested": {
+    "nested-DataStack": [
+      {
+        "Type": "Resource",
+        "ResourceChange": {
+          "Action": "Modify",
+          "LogicalResourceId": "HistoryTable",
+          "ResourceType": "AWS::DynamoDB::Table",
+          "Replacement": "True",
+          "Details": [
+            {
+              "Evaluation": "Static",
+              "Target": {
+                "Attribute": "Properties",
+                "Name": "Timeout",
+                "RequiresRecreation": "Never"
+              }
+            },
+            {
+              "Evaluation": "Dynamic",
+              "Target": {
+                "Attribute": "Properties",
+                "Name": "Timeout",
+                "RequiresRecreation": "Never"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

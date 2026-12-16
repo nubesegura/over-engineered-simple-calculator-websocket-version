@@ -1,0 +1,19 @@
+{
+  "description": "Any API of the account may invoke the authorizer",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerInvokePermission",
+          "Properties",
+          "SourceArn"
+        ],
+        "value": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:*"
+        }
+      }
+    ]
+  }
+}

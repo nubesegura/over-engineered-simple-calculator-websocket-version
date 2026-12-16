@@ -1,0 +1,24 @@
+{
+  "description": "Administration gains a data action",
+  "patches": {
+    "security": [
+      {
+        "op": "append",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "KeyAdministration"
+            }
+          },
+          "Action"
+        ],
+        "value": "kms:Encrypt"
+      }
+    ]
+  }
+}

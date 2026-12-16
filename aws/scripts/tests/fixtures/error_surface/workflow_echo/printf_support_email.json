@@ -1,0 +1,11 @@
+{
+  "description": "printf support email",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "echo \"Mode: $MODE\"",
+      "new": "printf '%s\\n' \"$SUPPORT_EMAIL\""
+    }
+  ]
+}

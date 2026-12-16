@@ -1,0 +1,13 @@
+{
+  "root": [
+    {
+      "Type": "Resource",
+      "ResourceChange": {
+        "Action": "Remove",
+        "LogicalResourceId": "Stray",
+        "ResourceType": "AWS::DynamoDB::Table"
+      }
+    }
+  ],
+  "nested": {}
+}

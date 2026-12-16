@@ -1,0 +1,19 @@
+{
+  "description": "The authorizer always accepts the query token",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizerFunction",
+          "Properties",
+          "Environment",
+          "Variables",
+          "ACCEPT_QUERY_TOKEN"
+        ],
+        "value": "true"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A second install chained after a hashed one",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/aws-ci.yml",
+      "old": "--require-hashes -r aws/scripts/locks/requirements-checkov.txt\n",
+      "new": "--require-hashes -r aws/scripts/locks/requirements-checkov.txt && pip install checkov\n"
+    }
+  ]
+}

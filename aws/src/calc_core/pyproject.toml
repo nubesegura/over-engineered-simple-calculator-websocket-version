@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools==84.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "calc_core"
+version = "0.1.0"
+description = "Calculation domain, use cases and adapters shared by the backend and the CLI"
+requires-python = ">=3.11"
+# No runtime dependencies on purpose: boto3 is provided by the Lambda runtime (function) and by the
+# CLI requirements (cli/pyproject.toml); pin it there, not here.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+calc_core = ["py.typed"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+mypy_path = ["src", "../services/calculate", "../services"]
+files = [
+    "src",
+    "tests",
+    "../services/calculate",
+    "../services/ws_authorizer/handler.py",
+    "../services/ws_handler/handler.py",
+    "../services/ops_publisher/handler.py",
+    "../tests/services/calculate",
+    "../tests/services/ws_authorizer",
+    "../tests/services/ws_handler",
+    "../tests/services/ops_publisher",
+    "../tests/appsync",
+    "../tests/graphql",
+    "../tests/jsrunner.py",
+]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["aws_lambda_powertools.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+    "../tests/services/calculate",
+    "../tests/services/ws_authorizer",
+    "../tests/services/ws_handler",
+    "../tests/services/ops_publisher",
+    "../tests/appsync",
+    "../tests/graphql",
+]
+pythonpath = ["../services/calculate", "../tests"]
+filterwarnings = ["ignore:datetime.datetime.utcnow:DeprecationWarning"]
+addopts = "--cov=calc_core --cov=handler --cov=../services/ws_authorizer --cov=../services/ws_handler --cov=../services/ops_publisher --cov-report=term-missing:skip-covered --cov-fail-under=85 -q"
+
+[tool.coverage.run]
+branch = true

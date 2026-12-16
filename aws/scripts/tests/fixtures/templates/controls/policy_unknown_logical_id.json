@@ -1,0 +1,19 @@
+{
+  "description": "Deny on ids that are not protected",
+  "patches": {
+    "policy.data": [
+      {
+        "op": "set",
+        "path": [
+          "Statement",
+          1,
+          "Resource"
+        ],
+        "value": [
+          "LogicalResourceId/CalculationsTables",
+          "LogicalResourceId/Ghost"
+        ]
+      }
+    ]
+  }
+}

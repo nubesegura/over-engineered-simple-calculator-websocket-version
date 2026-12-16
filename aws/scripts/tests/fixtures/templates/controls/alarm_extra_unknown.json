@@ -1,0 +1,25 @@
+{
+  "description": "An alarm of another kind",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "Extra"
+        ],
+        "value": {
+          "Type": "AWS::CloudWatch::Alarm",
+          "Properties": {
+            "MetricName": "Duration",
+            "AlarmActions": [
+              {
+                "Ref": "AlarmTopicArn"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

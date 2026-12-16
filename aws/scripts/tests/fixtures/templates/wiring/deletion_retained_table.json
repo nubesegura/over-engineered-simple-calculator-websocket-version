@@ -1,0 +1,16 @@
+{
+  "description": "Retained table",
+  "patches": {
+    "data": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "CalculationsTable",
+          "DeletionPolicy"
+        ],
+        "value": "Retain"
+      }
+    ]
+  }
+}

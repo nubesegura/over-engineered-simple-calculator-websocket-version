@@ -1,0 +1,11 @@
+{
+  "description": "The branch step is conditional",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/deploy.yml",
+      "old": "      - name: Reject a branch that cannot run the environment\n",
+      "new": "      - name: Reject a branch that cannot run the environment\n        if: ${{ inputs.environment == 'prod' }}\n"
+    }
+  ]
+}

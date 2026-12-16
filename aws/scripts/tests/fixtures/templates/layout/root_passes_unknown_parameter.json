@@ -1,0 +1,18 @@
+{
+  "description": "The root passes a parameter the data stack does not declare",
+  "patches": {
+    "root": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "DataStack",
+          "Properties",
+          "Parameters",
+          "Nope"
+        ],
+        "value": "x"
+      }
+    ]
+  }
+}

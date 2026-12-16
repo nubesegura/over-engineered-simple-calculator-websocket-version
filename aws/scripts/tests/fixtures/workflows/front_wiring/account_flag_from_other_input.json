@@ -1,0 +1,11 @@
+{
+  "description": "AWS_ACCOUNT_ID_SET reads the role",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/actions/front-checks/action.yml",
+      "old": "AWS_ACCOUNT_ID_SET: ${{ inputs.account-id != '' }}",
+      "new": "AWS_ACCOUNT_ID_SET: ${{ inputs.role-arn != '' }}"
+    }
+  ]
+}
