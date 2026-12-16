@@ -6,8 +6,11 @@ Run: python -m pytest scripts/e2e/tests/test_auth_e2e.py -q
 from __future__ import annotations
 
 import json
+import logging
 import re
+import runpy
 import sys
+import types
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -20,6 +23,7 @@ import auth_e2e
 import auth_e2e_aws
 import auth_e2e_checks
 import auth_e2e_config
+import auth_e2e_net
 import e2e_redact
 from auth_e2e_net import Refused
 from custom_url import split_custom_ws_url
@@ -176,6 +180,7 @@ class Backend:
         self.graphql_raises = graphql_raises
         self.rows: list[str] = []
         self.published: list[str] = []
+        self.ws_offers: list[tuple[str, ...]] = []
 
     def post(
         self, url: str, headers: Mapping[str, str], payload: dict[str, Any]
@@ -198,9 +203,12 @@ class Backend:
     def connect(
         self, url: str, headers: Mapping[str, str], protocols: Sequence[str]
     ) -> Iterator[Any]:
-        if protocols:
+        if auth_e2e_checks.EVENTS_SUBPROTOCOL in protocols:
             yield from self._events(protocols)
             return
+        self.ws_offers.append(tuple(protocols))
+        if protocols != ("oecalc.v1",):
+            raise Refused(401)  # like prod: the identity source needs the marker
         if headers["Authorization"] == self.access_token and not self.accept_access_token:
             raise Refused(403)
         yield WsSocket(self)
@@ -334,6 +342,81 @@ def test_full_run_without_ops_group_passes_and_cleans_up() -> None:
     assert lines(harness, "SKIP ops operator receives")
     assert harness.cognito.calls == ["create", "set-password", "delete"]
     assert harness.cloudwatch.states == ["ALARM", "OK"]
+
+
+def test_every_websocket_connect_offers_the_marker_subprotocol() -> None:
+    harness = Harness()
+    assert harness.run() == 0, harness.text
+    assert harness.backend.ws_offers
+    assert set(harness.backend.ws_offers) == {("oecalc.v1",)}
+
+
+def install_fake_websockets(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """Replace the `websockets` modules the real connector imports; the CI job does not install the package."""
+    calls: list[dict[str, Any]] = []
+
+    class FakeConnection:
+        def __enter__(self) -> FakeConnection:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    def connect(url: str, **kwargs: Any) -> FakeConnection:
+        calls.append({"url": url, **kwargs})
+        return FakeConnection()
+
+    modules = {
+        "websockets": types.ModuleType("websockets"),
+        "websockets.exceptions": types.ModuleType("websockets.exceptions"),
+        "websockets.sync": types.ModuleType("websockets.sync"),
+        "websockets.sync.client": types.ModuleType("websockets.sync.client"),
+        "websockets.typing": types.ModuleType("websockets.typing"),
+    }
+    modules["websockets.exceptions"].InvalidStatus = type("InvalidStatus", (Exception,), {})  # type: ignore[attr-defined]
+    modules["websockets.sync.client"].connect = connect  # type: ignore[attr-defined]
+    modules["websockets.typing"].Subprotocol = str  # type: ignore[attr-defined]
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    return calls
+
+
+def test_the_real_connector_passes_the_offered_subprotocols_to_the_library(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = install_fake_websockets(monkeypatch)
+
+    with auth_e2e_net.websockets_connector(
+        "wss://example.invalid/dev", {"Authorization": ID_TOKEN}, ("oecalc.v1",)
+    ):
+        pass
+
+    assert calls[0]["subprotocols"] == ["oecalc.v1"]
+    assert calls[0]["additional_headers"] == {"Authorization": ID_TOKEN}
+
+
+def test_the_module_sets_the_websockets_logger_to_warning_itself(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The library logs the handshake headers (the token) at DEBUG, so the level must be set explicitly by the
+    # module: an inherited WARNING from the root logger would hide a removed protection.
+    logger = logging.getLogger("websockets")
+    monkeypatch.setattr(logger, "level", logging.NOTSET)
+
+    runpy.run_path(auth_e2e_net.__file__)
+
+    assert logger.level == logging.WARNING
+
+
+def test_a_run_with_debug_requested_logs_no_token(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG)
+    harness = Harness()
+
+    assert harness.run() == 0, harness.text
+
+    for secret in (ID_TOKEN, ACCESS_TOKEN, JWT_ID_TOKEN):
+        assert secret not in caplog.text
+        assert secret not in harness.text
 
 
 def test_output_holds_no_token_password_user_or_identifier() -> None:

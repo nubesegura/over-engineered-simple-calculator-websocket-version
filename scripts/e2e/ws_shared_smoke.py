@@ -26,6 +26,7 @@ import getpass
 import hashlib
 import hmac
 import json
+import logging
 import os
 import sys
 import uuid
@@ -44,6 +45,11 @@ PASSWORD_VARIABLE = "WS_SMOKE_PASSWORD"
 REFUSED_STATUSES = (401, 403)
 TIMEOUT_SECONDS = 10.0
 CUSTOM_URL_OUTPUT = "WebSocketCustomUrl"
+# Offered on every connect: an API without the dev query path answers 401 to a client that offers nothing.
+WS_SUBPROTOCOL = "oecalc.v1"
+
+# The library logs the handshake at DEBUG and the URL carries the token: keep it quiet whatever the root level is.
+logging.getLogger("websockets").setLevel(logging.WARNING)
 
 
 class Refused(Exception):
@@ -160,9 +166,12 @@ def run_checks(
 def websockets_connector(url: str) -> Iterator[Socket]:
     from websockets.exceptions import InvalidStatus
     from websockets.sync.client import connect
+    from websockets.typing import Subprotocol
 
     try:
-        with connect(url, open_timeout=TIMEOUT_SECONDS) as connection:
+        with connect(
+            url, subprotocols=[Subprotocol(WS_SUBPROTOCOL)], open_timeout=TIMEOUT_SECONDS
+        ) as connection:
             yield _Adapter(connection)
     except InvalidStatus as error:
         raise Refused(error.response.status_code) from None

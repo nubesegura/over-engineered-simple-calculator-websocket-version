@@ -2,8 +2,9 @@
 
 Thin entrypoint. Identity comes only from the authorizer context (`requestContext.authorizer`),
 never from the message. Client errors never raise: they are returned as an error body so the
-route response delivers them to the caller. Tokens, the full subject and the raw body are never
-logged.
+route response delivers them to the caller. On `$connect` the response echoes the marker subprotocol
+when the client offered it (read through the shared parser of `calc_core`), never the token entry.
+Tokens, headers, the full subject and the raw body are never logged.
 """
 
 import json
@@ -34,6 +35,7 @@ from calc_core.domain.errors import ValidationError
 from calc_core.domain.models import CalcSource, Calculation, Operation
 from calc_core.domain.operands import to_operand
 from calc_core.domain.serialization import decimal_to_float
+from calc_core.transport.subprotocol import ECHO_HEADERS, parse_offered_subprotocols
 
 IDEMPOTENCY_SECONDS = 24 * 60 * 60
 MAX_BODY_BYTES = 1024
@@ -66,8 +68,9 @@ class _Unauthenticated(Exception):  # noqa: N818 - control flow signal
     """The event carries no authorizer identity."""
 
 
-@tracer.capture_lambda_handler
-@logger.inject_lambda_context(clear_state=True)
+# Responses and errors stay out of X-Ray, and the event is never logged: both can carry the offered token.
+@tracer.capture_lambda_handler(capture_response=False, capture_error=False)
+@logger.inject_lambda_context(clear_state=True, log_event=False)
 def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, Any]:
     raw_context = event.get("requestContext")
     request_context: Mapping[str, Any] = raw_context if isinstance(raw_context, Mapping) else {}
@@ -87,7 +90,10 @@ def lambda_handler(event: dict[str, Any], context: LambdaContext) -> dict[str, A
         return _error_reply("UNAUTHORIZED", "Unauthorized")
     logger.append_keys(userId=sub_prefix)
     if route in SESSION_ROUTES:
-        return _session_event(route, sub_prefix, str(request_context.get("connectionId", "")))
+        reply = _session_event(route, sub_prefix, str(request_context.get("connectionId", "")))
+        if route == "$connect" and parse_offered_subprotocols(event.get("headers")).marker_offered:
+            reply["headers"] = dict(ECHO_HEADERS)
+        return reply
     if route == "calculate":
         return _calculate_route(event.get("body"), sub)
     logger.info("unknown action")

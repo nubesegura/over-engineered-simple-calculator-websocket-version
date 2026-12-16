@@ -33,3 +33,17 @@ source_modules =
 forbidden_modules =
     calc_core.adapters
     calc_core.config
+
+[importlinter:contract:transport-stays-dependency-free]
+name = transport imports neither cloud SDKs, logging toolkits nor the other layers
+type = forbidden
+source_modules =
+    calc_core.transport
+forbidden_modules =
+    boto3
+    botocore
+    aws_lambda_powertools
+    calc_core.domain
+    calc_core.application
+    calc_core.adapters
+    calc_core.config

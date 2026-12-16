@@ -229,8 +229,12 @@ def check_query_token_switch(tree: Tree) -> list[str]:
     if variables.get("ACCEPT_QUERY_TOKEN") != {"Fn::If": ["IsQueryTokenAccepted", "true", {"Ref": "AWS::NoValue"}]}:
         problems.append("ACCEPT_QUERY_TOKEN is not set only when the query token is accepted")
     source = props(_resource(tree, "api", "WsAuthorizer")).get("IdentitySource")
-    if source != {"Fn::If": ["IsQueryTokenAccepted", {"Ref": "AWS::NoValue"}, ["route.request.header.Authorization"]]}:
-        problems.append("IdentitySource is not the header only unless the query token is accepted")
+    if source != {
+        "Fn::If": ["IsQueryTokenAccepted", {"Ref": "AWS::NoValue"}, ["route.request.header.Sec-WebSocket-Protocol"]]
+    }:
+        problems.append("IdentitySource is not the Sec-WebSocket-Protocol header only unless the query token is open")
+    if "AuthorizerResultTtlInSeconds" in props(_resource(tree, "api", "WsAuthorizer")):
+        problems.append("WsAuthorizer sets AuthorizerResultTtlInSeconds")
     if (api["Parameters"]["AcceptQueryToken"]).get("AllowedValues") != ["true", "false"]:
         problems.append("AcceptQueryToken does not accept exactly true and false")
     return problems
@@ -298,7 +302,15 @@ CASES: dict[str, tuple[Check, tuple[str, ...]]] = {
     "authorizer_type_token": (check_entry_points, ("WsAuthorizer: the type is not REQUEST",)),
     "query_token_hardcoded": (check_query_token_switch, ("does not pass AcceptQueryToken unchanged",)),
     "query_token_variable_unconditional": (check_query_token_switch, ("ACCEPT_QUERY_TOKEN is not set only when",)),
-    "query_token_identity_source_open": (check_query_token_switch, ("IdentitySource is not the header only",)),
+    "query_token_identity_source_open": (
+        check_query_token_switch,
+        ("IdentitySource is not the Sec-WebSocket-Protocol header only",),
+    ),
+    "query_token_identity_source_authorization": (
+        check_query_token_switch,
+        ("IdentitySource is not the Sec-WebSocket-Protocol header only",),
+    ),
+    "authorizer_result_ttl_set": (check_query_token_switch, ("WsAuthorizer sets AuthorizerResultTtlInSeconds",)),
     "query_token_condition_inverted": (check_query_token_switch, ("IsQueryTokenAccepted is not",)),
     "query_token_values_open": (check_query_token_switch, ("does not accept exactly true and false",)),
     "rule_identity_deleted": (check_identity_rules, ("IdentityPresent does not refuse: empty pool id",)),

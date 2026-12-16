@@ -503,7 +503,12 @@ def _run_change_set(
             report(line)
     outputs = check_outputs(cfn, target, values, masker)
     report("outputs check passed")
-    attempt = smoke_test.run_smoke_test(outputs["WebSocketUrl"], probe=hooks.probe, sleep=hooks.sleep)
+    attempt = smoke_test.run_smoke_test(
+        outputs["WebSocketUrl"],
+        probe=hooks.probe,
+        sleep=hooks.sleep,
+        accepted=smoke_test.PROD_STATUSES if env == "prod" else smoke_test.REFUSED_STATUSES,
+    )
     report(f"smoke test passed (attempt {attempt}): unauthenticated upgrade refused")
     if env == "dev":
         check_nested_policy(env, cfn=cfn, masker=masker, report=report, base=base)

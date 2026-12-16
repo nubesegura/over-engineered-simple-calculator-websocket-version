@@ -7,6 +7,7 @@ messages on the tree with one planted defect (``fixtures/templates/wiring``). Of
 from __future__ import annotations
 
 import fnmatch
+import re
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +88,22 @@ def _role_statements(tree: Tree, role: str) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 
 
+def _function_dir(tree: Tree, code_uri: Any) -> Path:
+    return tree.base / "templates" / "nested" / str(code_uri)
+
+
+def _imports_calc_core(tree: Tree, code_uri: Any) -> bool:
+    """True when a Python file of the function package imports calc_core (it then needs the core layer)."""
+    pattern = re.compile(r"^\s*(?:from|import)\s+calc_core\b", re.MULTILINE)
+    return any(pattern.search(path.read_text(encoding="utf-8")) for path in _function_dir(tree, code_uri).glob("*.py"))
+
+
+def _lists_calc_core(tree: Tree, code_uri: Any) -> bool:
+    """True when the function requirements also name calc_core (the layer is the only place it is packaged)."""
+    requirements = _function_dir(tree, code_uri) / "requirements.txt"
+    return requirements.exists() and "calc_core" in requirements.read_text(encoding="utf-8").lower().replace("-", "_")
+
+
 def check_function_wiring(tree: Tree) -> list[str]:
     """Each function has its own role and log group; names agree; runtime settings come from Globals."""
     problems: list[str] = []
@@ -118,8 +135,13 @@ def check_function_wiring(tree: Tree) -> list[str]:
             if forbidden in function:
                 problems.append(f"{name}: overrides {forbidden}")
         uses_layer = {"Ref": "CoreLayer"} in as_list(function.get("Layers"))
-        if uses_layer == (name == "WsAuthorizerFunction"):
-            problems.append(f"{name}: the core layer is {'used' if uses_layer else 'missing'}")
+        imports_core = _imports_calc_core(tree, function.get("CodeUri"))
+        if imports_core and not uses_layer:
+            problems.append(f"{name}: the core layer is missing")
+        if uses_layer and not imports_core:
+            problems.append(f"{name}: the core layer is used without importing calc_core")
+        if imports_core and _lists_calc_core(tree, function.get("CodeUri")):
+            problems.append(f"{name}: calc_core is also listed in the function requirements")
     authorizer = props(functions.get("WsAuthorizerFunction") or {})
     if (authorizer.get("MemorySize"), authorizer.get("Timeout")) != (128, 5):
         problems.append("WsAuthorizerFunction: memory and timeout are not 128 and 5")
@@ -452,7 +474,7 @@ CASES: dict[str, tuple[Check, tuple[str, ...]]] = {
     "function_tracing_literal": (check_function_wiring, ("tracing does not come from EnableXRay",)),
     "function_authorizer_timeout": (check_function_wiring, ("memory and timeout are not 128 and 5",)),
     "function_layer_missing": (check_function_wiring, ("CalculateFunction: the core layer is missing",)),
-    "function_authorizer_with_layer": (check_function_wiring, ("WsAuthorizerFunction: the core layer is used",)),
+    "function_authorizer_layer_missing": (check_function_wiring, ("WsAuthorizerFunction: the core layer is missing",)),
     "layer_retained": (check_function_wiring, ("CoreLayer: not a python3.14 arm64 layer deleted with the stack",)),
     "function_name_wrong": (check_function_wiring, ("CalculateFunction: FunctionName is not",)),
     "source_missing": (

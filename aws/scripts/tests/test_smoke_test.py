@@ -91,6 +91,10 @@ class FakeConnection:
         return self
 
     status = 403
+    headers: dict[str, str] = {}
+
+    def getheader(self, name: str) -> str | None:
+        return FakeConnection.headers.get(name)
 
     def close(self) -> None:
         self.closed = True
@@ -109,6 +113,17 @@ def test_the_real_probe_sends_an_unauthenticated_upgrade(monkeypatch: pytest.Mon
     assert connection.port == 443
     assert connection.timeout == smoke_test.REQUEST_TIMEOUT_SECONDS
     assert connection.closed
+
+
+def test_the_real_probe_returns_the_request_id_header(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeConnection.instances, FakeConnection.failure = [], None
+    FakeConnection.headers = {smoke_test.REQUEST_ID_HEADER: "req-1"}
+    monkeypatch.setattr(http.client, "HTTPSConnection", FakeConnection)
+    try:
+        assert smoke_test.upgrade_response(URL) == (403, "req-1")
+    finally:
+        FakeConnection.headers = {}
+    assert smoke_test.upgrade_response(URL) == (403, None)
 
 
 def test_the_real_probe_turns_connection_errors_into_transport_errors(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -151,3 +166,29 @@ def test_smoke_errors_are_script_errors() -> None:
 
 def test_the_module_runs_no_subprocess() -> None:
     assert "subprocess" not in Path(smoke_test.__file__).read_text(encoding="utf-8")
+
+
+def test_prod_expects_401_because_the_identity_source_refuses_before_the_authorizer() -> None:
+    assert (
+        smoke_test.run_smoke_test(URL, probe=Probe(401), sleep=lambda _: None, accepted=smoke_test.PROD_STATUSES) == 1
+    )
+    with pytest.raises(SmokeTestError, match="answered 403, expected 401"):
+        smoke_test.run_smoke_test(URL, probe=Probe(403), sleep=lambda _: None, accepted=smoke_test.PROD_STATUSES)
+
+
+def test_the_probe_offers_no_subprotocol_and_no_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeConnection.instances, FakeConnection.failure = [], None
+    monkeypatch.setattr(http.client, "HTTPSConnection", FakeConnection)
+    smoke_test.upgrade_status(URL)
+    assert FakeConnection.instances[0].request_args is not None
+    headers = FakeConnection.instances[0].request_args[2]
+    assert not {name.lower() for name in headers} & {"sec-websocket-protocol", "authorization"}
+
+
+def test_main_with_the_prod_flag_refuses_a_403(capsys: pytest.CaptureFixture[str]) -> None:
+    code = smoke_test.main(
+        ["--tries", "1", "--prod"], environ={"WEBSOCKET_URL": URL}, probe=Probe(403), sleep=lambda _: None
+    )
+    assert code == 1
+    assert "expected 401" in capsys.readouterr().out
+    assert smoke_test.main(["--prod"], environ={"WEBSOCKET_URL": URL}, probe=Probe(401), sleep=lambda _: None) == 0

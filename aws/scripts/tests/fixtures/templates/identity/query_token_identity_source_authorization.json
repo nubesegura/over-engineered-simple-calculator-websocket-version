@@ -1,0 +1,27 @@
+{
+  "description": "The identity source is still the Authorization header",
+  "patches": {
+    "api": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "WsAuthorizer",
+          "Properties",
+          "IdentitySource"
+        ],
+        "value": {
+          "Fn::If": [
+            "IsQueryTokenAccepted",
+            {
+              "Ref": "AWS::NoValue"
+            },
+            [
+              "route.request.header.Authorization"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}
