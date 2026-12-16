@@ -43,7 +43,7 @@ jobs:
 
       - name: Verify No Sensitive Files Staged
         run: |
-          forbidden_files=$(git ls-files | grep -E '(\.env|secrets\.yml|\.pem|\.key|\.pfx|\.p12)$|(^|/)(\.env\.[^/]+|id_rsa[^/]*)$' || true)
+          forbidden_files=$(git ls-files | grep -vE '(^|/)\.env\.example$' | grep -E '(\.env|secrets\.yml|\.pem|\.key|\.pfx|\.p12)$|(^|/)(\.env\.[^/]+|id_rsa[^/]*)$' || true)
           if [ -n "$forbidden_files" ]; then
             echo "::error::Sensitive files found in repository index: $forbidden_files"
             exit 1
