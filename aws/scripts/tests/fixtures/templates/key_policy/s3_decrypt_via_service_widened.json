@@ -1,0 +1,33 @@
+{
+  "description": "Decrypt allowed through logs as well as DynamoDB",
+  "patches": {
+    "security": [
+      {
+        "op": "set",
+        "path": [
+          "Resources",
+          "MainKmsKey",
+          "Properties",
+          "KeyPolicy",
+          "Statement",
+          {
+            "where": {
+              "Sid": "DeployRoleDecrypt"
+            }
+          },
+          "Condition",
+          "StringEquals",
+          "kms:ViaService"
+        ],
+        "value": [
+          {
+            "Fn::Sub": "dynamodb.${AWS::Region}.amazonaws.com"
+          },
+          {
+            "Fn::Sub": "logs.${AWS::Region}.amazonaws.com"
+          }
+        ]
+      }
+    ]
+  }
+}

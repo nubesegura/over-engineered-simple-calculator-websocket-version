@@ -108,7 +108,17 @@ Resources:
                   - !Sub "sqs.${AWS::Region}.amazonaws.com"
                   - !Sub "logs.${AWS::Region}.amazonaws.com"
           # S3: the deployment role (CloudFormation handlers) creates encrypted tables and
-          # log groups. Two statements: CreateGrant has its own conditions.
+          # log groups.
+          # Three statements: DescribeKey (four services), Decrypt (DynamoDB only) and
+          # CreateGrant, each with its own conditions.
+          # - kms:DescribeKey: CloudWatch Logs CreateLogGroup with kmsKeyId; DynamoDB CreateTable.
+          # - kms:Decrypt (rev 9, first dev deploy failed with AccessDenied): DynamoDB CreateTable
+          #   with a CMK validates the key with a Decrypt call made as the caller. Only DynamoDB
+          #   is known to need it, so it is limited to ViaService dynamodb; whether the call
+          #   carries that condition is proven only by the redeploy.
+          # Not granted: kms:Encrypt, kms:GenerateDataKey*, kms:ReEncrypt*. The table service
+          # uses its own grant (DeployRoleGrants) for data keys, and CloudFormation never
+          # writes table items, queue messages or log events.
           - Sid: DeployRoleUse
             Effect: Allow
             Principal:
@@ -124,6 +134,17 @@ Resources:
                   - !Sub "logs.${AWS::Region}.amazonaws.com"
                   - !Sub "sqs.${AWS::Region}.amazonaws.com"
                   - !Sub "sns.${AWS::Region}.amazonaws.com"
+          - Sid: DeployRoleDecrypt
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:Decrypt"
+            Resource: "*"
+            Condition:
+              ArnEquals:
+                "aws:PrincipalArn": !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${DeployRoleName}"
+              StringEquals:
+                "kms:ViaService": !Sub "dynamodb.${AWS::Region}.amazonaws.com"
           - Sid: DeployRoleGrants
             Effect: Allow
             Principal:
