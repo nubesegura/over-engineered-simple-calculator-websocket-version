@@ -1,6 +1,6 @@
 # Technical documentation
 
-Scope: the calculator, live sessions and monitoring over WebSockets and the webpage integration in dev (shared Cognito pool, browser token transport, custom domain `ws.<web domain>`). Infrastructure inventory and diagram: [architecture.md](architecture.md). Decisions: [adr/](adr/).
+Scope: the calculator, live sessions and monitoring over WebSockets and the webpage integration in dev (shared Cognito pool, browser token transport, custom domain `wss.<web domain>`). Infrastructure inventory and diagram: [architecture.md](architecture.md). Decisions: [adr/](adr/).
 
 ## Stack
 
@@ -9,7 +9,7 @@ Scope: the calculator, live sessions and monitoring over WebSockets and the webp
 | IaC | AWS SAM, one `template.yaml`, one stack per environment (`stk-useast2-oecalc-ws-dev` and `stk-useast2-oecalc-ws-prod`), region `us-east-2`, native `AWS::AppSync::*` resources |
 | Function runtime | Python 3.14 on arm64, 256 MB, 10 s timeout, X-Ray active, Powertools 3.35.0 (Logger, Tracer, Idempotency) |
 | API | AppSync GraphQL, Cognito user pools as default authorization, resolver runtime `APPSYNC_JS` 1.0.0 |
-| Live sessions | API Gateway WebSocket API (stage named after the environment, `dev` or `prod`) with a Lambda REQUEST authorizer on `$connect` and one proxy handler Lambda; in dev also a regional custom domain `ws.<web domain>` (ADR 0014) |
+| Live sessions | API Gateway WebSocket API (stage named after the environment, `dev` or `prod`) with a Lambda REQUEST authorizer on `$connect` and one proxy handler Lambda; in dev also a regional custom domain `wss.<web domain>` (ADR 0014) |
 | Live monitoring | AppSync Events API, namespace `ops`, fed by a DynamoDB stream Lambda (publisher) and by the session handler |
 | Data | DynamoDB on demand, SSE with the AWS managed key, point-in-time recovery on the calculations table (prod only), stream NEW_IMAGE on it |
 | Identity | Two modes (ADR 0013). `own` (prod): Cognito user pool (Lite tier), one public app client and the group `ops`. `shared` (dev): the user pool and the one confidential app client of the webpage repository, passed in as parameters; this stack creates no pool, client or group |
@@ -93,7 +93,7 @@ from the resolver. Idempotency key: `{sub}:{txId}`; payload validated on `[a, b,
 ## WebSocket session
 
 Endpoints: output `WebSocketUrl` (`wss://<api-id>.execute-api.<region>.amazonaws.com/<env>`, both environments) and, in dev only, output
-`WebSocketCustomUrl` (`wss://ws.<web domain>`, no stage segment, ADR 0014). The client sends the Cognito ID token in the `Authorization`
+`WebSocketCustomUrl` (`wss://wss.<web domain>`, no stage segment, ADR 0014). The client sends the Cognito ID token in the `Authorization`
 header of the upgrade request (a `Bearer ` prefix is accepted). Browsers cannot set that header on a WebSocket, so in dev (parameter
 `AcceptQueryToken` = `true`, ADR 0013) the page may send the token as the query parameter `token` instead; prod ignores it. Only
 `$connect` is authorized; the stage throttles at 10 requests per second with a burst of 20, and `$connect` has its own route setting of

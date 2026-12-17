@@ -444,7 +444,7 @@ const DATA = {
     },
     {
      "t": "Check the ws certificate",
-     "do": "Only with WsBaseDomain (dev): the ARN in SSM /oecalc/<env>/ws-certificate-arn (shared-resources) must be a us-east-2 ACM certificate, ISSUED, covering ws.<domain>; it is masked and passed to sam deploy.",
+     "do": "Only with WsBaseDomain (dev): the ARN in SSM /oecalc/<env>/ws-certificate-arn (shared-resources) must be a us-east-2 ACM certificate, ISSUED, covering wss.<domain>; it is masked and passed to sam deploy.",
      "steps": [
       "Check the ws certificate covers the ws host (dev)"
      ],
@@ -513,7 +513,7 @@ const DATA = {
     },
     {
      "t": "Check the ws custom domain",
-     "do": "Only when the output WebSocketCustomUrl exists: scripts/check_custom_domain.py needs 401 or 403 on an anonymous upgrade to wss://ws.<domain> (DNS retried) and prints the status of api.<domain>.",
+     "do": "Only when the output WebSocketCustomUrl exists: scripts/check_custom_domain.py needs 401 or 403 on an anonymous upgrade to wss://wss.<domain> (DNS retried) and prints the status of api.<domain>.",
      "steps": [
       "Check the ws custom domain"
      ],
@@ -2064,7 +2064,7 @@ const DATA = {
    "id": "dev-cert",
    "group": "Deploy DEV",
    "title": "ws certificate not ready",
-   "desc": "SSM /oecalc/dev/ws-certificate-arn is missing, not a us-east-2 ACM ARN, not ISSUED, or does not cover ws.<domain>.",
+   "desc": "SSM /oecalc/dev/ws-certificate-arn is missing, not a us-east-2 ACM ARN, not ISSUED, or does not cover wss.<domain>.",
    "result": "Red before sam build; the error names the shared-resources repository as the owner.",
    "trigger": {
     "type": "manual",
@@ -2464,7 +2464,7 @@ const DATA = {
    "id": "dev-domain",
    "group": "Deploy DEV",
    "title": "ws custom domain not refusing",
-   "desc": "The anonymous upgrade to wss://ws.<domain> is accepted (101), errors (5xx, TLS) or the host does not resolve after the DNS retries (record of shared-resources missing).",
+   "desc": "The anonymous upgrade to wss://wss.<domain> is accepted (101), errors (5xx, TLS) or the host does not resolve after the DNS retries (record of shared-resources missing).",
    "result": "Red; the stack stays deployed.",
    "trigger": {
     "type": "manual",

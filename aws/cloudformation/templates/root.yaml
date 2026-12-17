@@ -112,7 +112,7 @@ Parameters:
     Type: String
     Description: Host name of the custom domain, supplied at deploy time; empty unless the custom domain is on
     Default: ''
-    AllowedPattern: ^$|^ws\.[a-z0-9]([a-z0-9.-]*[a-z0-9])?$
+    AllowedPattern: ^$|^wss\.[a-z0-9]([a-z0-9.-]*[a-z0-9])?$
 
   ApiGatewayCloudWatchRoleArn:
     Type: String

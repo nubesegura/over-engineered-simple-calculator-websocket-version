@@ -79,7 +79,7 @@ def step(title: str, text: str, **kw: Any) -> dict[str, Any]:
 
 # Shared node texts (each scene still draws its own node).
 COG = "prod (own mode): user pool cgnp-useast2-oecalc-ws-prod of this stack (Lite tier, users created by an administrator, email login) and its public CLI client cgnc-useast2-oecalc-ws-cli-prod (USER_PASSWORD_AUTH, ID token 60 minutes). dev (shared mode): the pool and the single app client of the webpage repository (stk-useast2-oecalc-auth-dev), not created here. The three entry points accept tokens of that one client only."
-APIG = "API Gateway WebSocket API apig-useast2-oecalc-ws-<env>, stage named after the environment (auto deploy, 10 requests per second, burst 20; $connect 2 per second, burst 5). Route selection $request.body.action; routes $connect (authorized), $disconnect, calculate and $default, all to one proxy integration of ws-handler. In dev also reachable as wss://ws.<web domain> (custom domain, no stage segment)."
+APIG = "API Gateway WebSocket API apig-useast2-oecalc-ws-<env>, stage named after the environment (auto deploy, 10 requests per second, burst 20; $connect 2 per second, burst 5). Route selection $request.body.action; routes $connect (authorized), $disconnect, calculate and $default, all to one proxy integration of ws-handler. In dev also reachable as wss://wss.<web domain> (custom domain, no stage segment)."
 AUTH = "fnc-useast2-oecalc-ws-authorizer-<env>: Lambda REQUEST authorizer of $connect (128 MB, 5 s). Takes the token from the Authorization header; only when the header is absent and AcceptQueryToken is true (dev) from the token query parameter. Verifies it (RS256, keys cached 1 hour and refetched at most once a minute, iss, aud = the one app client, token_use = id, exp). Fails closed and never logs the token."
 HDL = "fnc-useast2-oecalc-ws-handler-<env>: proxy handler of every WebSocket route (256 MB, 10 s, layer calc_core). Identity comes only from the authorizer context, never from the message."
 CFN_FN = "fnc-useast2-oecalc-ws-calculate-<env>: direct Lambda resolver of Mutation.calculate (256 MB, 10 s, layer calc_core). Raises INVALID_REQUEST, IDEMPOTENCY_CONFLICT or INTERNAL_ERROR; AppSync returns the class name as errorType."
@@ -188,7 +188,7 @@ edge(
 )
 scene(
     "1. WebSocket session",
-    "A user keeps a live session open and calculates over it: calc session in prod (token in the header); in dev the webpage in a browser, with the token in the URL on wss://ws.<web domain>. The Cognito pool is this stack's in prod and the webpage repository's in dev.",
+    "A user keeps a live session open and calculates over it: calc session in prod (token in the header); in dev the webpage in a browser, with the token in the URL on wss://wss.<web domain>. The Cognito pool is this stack's in prod and the webpage repository's in dev.",
     [
         step(
             "The user signs in",
@@ -197,7 +197,7 @@ scene(
         ),
         step(
             "calc session opens the WebSocket",
-            "calc session connects to the WebSocketUrl output and sends the ID token in the Authorization header. A browser cannot set headers on a WebSocket, so in dev (AcceptQueryToken true) it sends the token as the query parameter token, on WebSocketCustomUrl wss://ws.<web domain>.",
+            "calc session connects to the WebSocketUrl output and sends the ID token in the Authorization header. A browser cannot set headers on a WebSocket, so in dev (AcceptQueryToken true) it sends the token as the query parameter token, on WebSocketCustomUrl wss://wss.<web domain>.",
             flow=["w_user_apig"],
         ),
         step(
@@ -1168,8 +1168,8 @@ node(
     "edge",
     "api-gateway",
     "ws custom domain",
-    "ws.<web domain>, dev",
-    "dev only: regional custom domain ws.<web domain> (TLS 1.2) mapped to the WebSocket stage without a path. Its certificate, DNS alias record and expiry alarms belong to the shared-resources repository; this stack publishes the regional target in SSM /oecalc/dev/api-backends/ws/dns-name and hosted-zone-id.",
+    "wss.<web domain>, dev",
+    "dev only: regional custom domain wss.<web domain> (TLS 1.2) mapped to the WebSocket stage without a path. Its certificate, DNS alias record and expiry alarms belong to the shared-resources repository; this stack publishes the regional target in SSM /oecalc/dev/api-backends/ws/dns-name and hosted-zone-id.",
 )
 node(
     "d_cfn",
@@ -1299,7 +1299,7 @@ scene(
         ),
         step(
             "OIDC login and account check",
-            "configure-aws-credentials assumes ROLE_ARN; the account must equal AWS_ACCOUNT_ID. Then read-only prerequisites in dev: the shared pool and client of the webpage repository exist, and the ws certificate in SSM is ISSUED and covers ws.<web domain>.",
+            "configure-aws-credentials assumes ROLE_ARN; the account must equal AWS_ACCOUNT_ID. Then read-only prerequisites in dev: the shared pool and client of the webpage repository exist, and the ws certificate in SSM is ISSUED and covers wss.<web domain>.",
             flow=["d_dep_role", "~d_dep_role"],
         ),
         step(
@@ -1322,7 +1322,7 @@ scene(
         ),
         step(
             "Read-only smoke test",
-            "dev: the authorizer must have no identity source, and an anonymous upgrade on wss://ws.<web domain> must get 401 or 403. Then outputs and the calculate function, and anonymous calls: GraphQL 401, WebSocket 401 or 403, unsigned Events publish 401 or 403, real-time refused.",
+            "dev: the authorizer must have no identity source, and an anonymous upgrade on wss://wss.<web domain> must get 401 or 403. Then outputs and the calculate function, and anonymous calls: GraphQL 401, WebSocket 401 or 403, unsigned Events publish 401 or 403, real-time refused.",
             nodes={
                 "d_gql": {"badge": "401", "bk": "ok"},
                 "d_apig": {"badge": "403", "bk": "ok"},

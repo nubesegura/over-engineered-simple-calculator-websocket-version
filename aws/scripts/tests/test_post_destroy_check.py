@@ -16,7 +16,7 @@ from post_destroy_check import CheckClients
 ACCOUNT = "123456789012"
 ROLE_ARN = f"arn:aws:iam::{ACCOUNT}:role/example-deploy"
 CERT_ARN = f"arn:aws:acm:us-east-2:{ACCOUNT}:certificate/00000000-0000-0000-0000-000000000000"
-HOST = "ws.example.invalid"
+HOST = "wss.example.invalid"
 KEY_ARN = f"arn:aws:kms:us-east-2:{ACCOUNT}:key/00000000-0000-0000-0000-0000000000aa"
 TABLE_ARN = f"arn:aws:dynamodb:us-east-2:{ACCOUNT}:table/example-table"
 REGISTRY = load_registry()

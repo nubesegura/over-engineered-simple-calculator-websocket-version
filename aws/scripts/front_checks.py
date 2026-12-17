@@ -31,7 +31,7 @@ REQUIRED_FOR_DEPLOY = (
     "COGNITO_PUBLIC_APP_CLIENT_ID",
 )
 CLOUDFORMATION = "cloudformation"
-HOST_PREFIX = "ws."
+HOST_PREFIX = "wss."
 
 
 class FrontCheckError(ScriptError):
@@ -132,7 +132,7 @@ def resolve_artifacts_bucket(ssm: Any, registry: Mapping[str, Any], masker: Mask
 
 
 def resolve_certificate(clients: Clients, parameter: str, masker: Masker) -> tuple[str, str]:
-    """Certificate ARN and host of the shared certificate: ``ISSUED``, host ``ws.*``, no wildcard."""
+    """Certificate ARN and host of the shared certificate: ``ISSUED``, host ``wss.*``, no wildcard."""
     arn = _ssm_value(clients.ssm, parameter, "certificate parameter lookup")
     masker.mask(arn)
     try:
@@ -144,7 +144,7 @@ def resolve_certificate(clients: Clients, parameter: str, masker: Masker) -> tup
     host = str(certificate.get("DomainName", ""))
     masker.mask(host)
     if not host.startswith(HOST_PREFIX) or len(host) == len(HOST_PREFIX) or "*" in host:
-        raise FrontCheckError("the certificate host must start with 'ws.' and have no wildcard")
+        raise FrontCheckError("the certificate host must start with 'wss.' and have no wildcard")
     return arn, host
 
 

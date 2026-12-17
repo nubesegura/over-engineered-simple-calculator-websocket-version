@@ -1,7 +1,7 @@
 # ADR 0011: No WAF, no new alarms and no custom domain for the live paths
 
 Status: accepted, 2026-10-15, owner decisions. Note: the dev WebSocket API now has a custom domain,
-`ws.<web domain>`, see ADR 0014; GraphQL, Events and the prod WebSocket API keep the generated endpoints, and the other decisions
+`wss.<web domain>`, see ADR 0014; GraphQL, Events and the prod WebSocket API keep the generated endpoints, and the other decisions
 (no WAF, no new alarms) stand.
 
 ## Context

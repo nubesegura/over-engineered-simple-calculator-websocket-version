@@ -25,7 +25,7 @@ also publishes session events (`connected`, `disconnected`) to the same API.
 The webpage connects in dev. In `shared` Cognito mode (dev) the stack creates no user pool: the GraphQL API, the Events API and
 the WebSocket authorizer trust the shared pool of the webpage repository and accept only the webpage app client (ADR 0013). The
 authorizer reads the token from the `Authorization` header or, in dev only, from the query parameter `token`. The WebSocket API is also
-reachable on a regional custom domain, `wss://ws.<web domain>`, whose certificate and DNS alias record belong to the shared-resources
+reachable on a regional custom domain, `wss://wss.<web domain>`, whose certificate and DNS alias record belong to the shared-resources
 repository (ADR 0014). Prod keeps its own pool and the generated endpoint. The default execute-api endpoint is still enabled in both
 environments.
 
@@ -48,7 +48,7 @@ check); the conditions `UseSharedPool`, `UseOwnPool` (the negation of `UseShared
 `parameters/prod.json` is `own`. In dev the user pool, the app client and the group `ops` do not exist; the pool, its single app client and
 the host come from variables and parameters. The custom domain rows are dev only. The
 outputs `UserPoolId` and `UserPoolClientId` exist in both modes and return the effective IDs; `WebSocketUrl` keeps the execute-api URL and
-`WebSocketCustomUrl` (dev only, present only with the custom domain) holds `wss://ws.<web domain>`.
+`WebSocketCustomUrl` (dev only, present only with the custom domain) holds `wss://wss.<web domain>`.
 
 | Resource | IaC type | Name (`<env>`) | Purpose | Env notes | Cost note |
 |---|---|---|---|---|---|
@@ -86,8 +86,8 @@ outputs `UserPoolId` and `UserPoolClientId` exist in both modes and return the e
 | Events API | AWS::AppSync::Api | appse-useast2-oecalc-ws-ops-<env> | Auth providers Cognito (only tokens of this app client) and IAM; connect Cognito or IAM; default publish IAM; default subscribe Cognito; logs ERROR through the AppSync logs role | no WAF, no custom domain, no alarms; **[shared pool]** effective pool ID and `AppIdClientRegex` anchored `^<client id>$`  | per operation and connection minute |
 | Events log group | AWS::Logs::LogGroup | /aws/appsync/apis/<events-api-id> | Events API logs, 90 days in prod, 14 in dev (explicit) | AWS path exempt | ingestion |
 | Channel namespace | AWS::AppSync::ChannelNamespace | ops | Publish IAM, subscribe Cognito; the `onSubscribe` handler allows the group `ops` only; `onPublish` forwards unchanged | code is inline in the template, a copy of `appsync/events/ops_handlers.js` (CI checks both are identical) | none |
-| WebSocket custom domain | AWS::ApiGatewayV2::DomainName | ws.<web domain> (the host is the name) | **[shared pool]** Regional custom domain of the WebSocket API; certificate ARN from the plain parameter `WsCertificateArn`, which the deploy workflow fills with the value shared-resources publishes in SSM after checking it with `acm describe-certificate` | condition `UseCustomDomain`, dev only; `REGIONAL`, `TLS_1_2` fixed; no DNS record, certificate or alarm here; the host name is create-only (a change replaces the domain) | no fixed fee expected |
-| WebSocket API mapping | AWS::ApiGatewayV2::ApiMapping | (no name) | **[shared pool]** Maps the WebSocket stage at the root of `ws.<web domain>` (URL without stage segment) | condition `UseCustomDomain`, dev only | none |
+| WebSocket custom domain | AWS::ApiGatewayV2::DomainName | wss.<web domain> (the host is the name) | **[shared pool]** Regional custom domain of the WebSocket API; certificate ARN from the plain parameter `WsCertificateArn`, which the deploy workflow fills with the value shared-resources publishes in SSM after checking it with `acm describe-certificate` | condition `UseCustomDomain`, dev only; `REGIONAL`, `TLS_1_2` fixed; no DNS record, certificate or alarm here; the host name is create-only (a change replaces the domain) | no fixed fee expected |
+| WebSocket API mapping | AWS::ApiGatewayV2::ApiMapping | (no name) | **[shared pool]** Maps the WebSocket stage at the root of `wss.<web domain>` (URL without stage segment) | condition `UseCustomDomain`, dev only | none |
 | Published DNS target | AWS::SSM::Parameter (String, Standard) x2 | `/oecalc/<env>/api-backends/ws/dns-name` and `/oecalc/<env>/api-backends/ws/hosted-zone-id` (the names the shared-resources `ws` spec reads) | **[shared pool]** Regional domain name and hosted zone ID read by shared-resources for the alias record | condition `UseCustomDomain`, dev only; deleting this stack removes them while shared-resources keeps its alias record, so that record goes first | free (Standard) |
 
 ## Outputs

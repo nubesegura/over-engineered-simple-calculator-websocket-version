@@ -23,10 +23,10 @@ available").
 | Users | created by the owner in the pool of this stack | the users of the webpage, in the shared Cognito pool owned by the webpage repository |
 | Accepted clients | the `calc` CLI client | only the webpage app client; a token from another pool or another client of the shared pool is refused by the GraphQL API, the WebSocket and the Events API (covered by unit tests and the anchored client filters; refusal of a token from another client of the shared pool has not been exercised in AWS, because no second client exists) |
 | `calc`, `calc session`, `calc-ops watch` | work | do not work against dev (future work, see below) |
-| Webpage WebSocket address | not available | `wss://ws.<web domain>` (no stage segment); the generated `execute-api` address also still answers |
+| Webpage WebSocket address | not available | `wss://wss.<web domain>` (no stage segment); the generated `execute-api` address also still answers |
 | Where the browser puts the token | not applicable | the `Authorization` header, or, because browsers cannot set headers on a WebSocket, the query parameter `token` |
 
-A person using the webpage in dev signs in on the page and the page opens the WebSocket on `ws.<web domain>`; calculations, results
+A person using the webpage in dev signs in on the page and the page opens the WebSocket on `wss.<web domain>`; calculations, results
 and idempotency (same `txId`, same payload, within 24 hours) behave as in `calc session`. Without a valid token the connection is
 refused (HTTP 401 in prod; in dev API Gateway answers 403 because the check is done by the authorizer). The REST address
 `api.<web domain>` is not affected by this stack.

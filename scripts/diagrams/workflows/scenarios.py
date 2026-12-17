@@ -370,7 +370,7 @@ dev(
 dev(
     "dev-cert",
     "ws certificate not ready",
-    "SSM /oecalc/dev/ws-certificate-arn is missing, not a us-east-2 ACM ARN, not ISSUED, or does not cover ws.<domain>.",
+    "SSM /oecalc/dev/ws-certificate-arn is missing, not a us-east-2 ACM ARN, not ISSUED, or does not cover wss.<domain>.",
     "Red before sam build; the error names the shared-resources repository as the owner.",
     fail="login",
     at=3,
@@ -415,7 +415,7 @@ dev(
 dev(
     "dev-domain",
     "ws custom domain not refusing",
-    "The anonymous upgrade to wss://ws.<domain> is accepted (101), errors (5xx, TLS) or the host does not resolve after the DNS retries (record of shared-resources missing).",
+    "The anonymous upgrade to wss://wss.<domain> is accepted (101), errors (5xx, TLS) or the host does not resolve after the DNS retries (record of shared-resources missing).",
     "Red; the stack stays deployed.",
     fail="smoke",
     at=1,

@@ -42,7 +42,7 @@ RUNTIME_SAMPLE: dict[str, dict[str, str]] = {
         "CognitoPublicAppClientId": PUBLIC_CLIENT,
         "SupportEmail": "ops@example.invalid",
         "WsCertificateArn": "arn:aws:acm:us-east-2:123456789012:certificate/00000000-0000-0000-0000-000000000000",
-        "WsDomainName": "ws.example.invalid",
+        "WsDomainName": "wss.example.invalid",
     },
     "prod": {
         "CognitoUserPoolId": "us-east-2_ExamplePool",

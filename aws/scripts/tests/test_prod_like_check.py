@@ -17,7 +17,7 @@ from prod_like_check import (
 )
 from smoke_test import TransportError, UpgradeResponse
 
-URL = "wss://ws.example.invalid/dev"
+URL = "wss://wss.example.invalid/dev"
 GROUP = "/aws/apigateway/example-access"
 REFUSED: Mapping[str, str] = {"routeKey": "$connect", "status": "401", "authorizeStatus": "-"}
 DENIED: Mapping[str, str] = {"routeKey": "$connect", "status": "403", "authorizeStatus": "403"}

@@ -149,7 +149,7 @@ Parameters:
     Type: String
     Description: Host name of the custom domain; empty unless the custom domain is on
     Default: ''
-    AllowedPattern: ^$|^ws\.[a-z0-9]([a-z0-9.-]*[a-z0-9])?$
+    AllowedPattern: ^$|^wss\.[a-z0-9]([a-z0-9.-]*[a-z0-9])?$
 
 Conditions:
   IsTracingEnabled: !Equals [!Ref EnableXRay, "true"]
