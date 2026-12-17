@@ -486,6 +486,7 @@ def test_a_validation_error_is_not_a_refusal_of_the_access_token() -> None:
         (403, {"errors": []}, True),
         (200, {"errors": [{"errorType": "UnauthorizedException"}]}, True),
         (200, {"errors": [{"errorType": "Unauthorized"}]}, True),
+        (200, {"errors": [{"errorType": "UNAUTHORIZED"}], "data": None}, True),
         (200, {"errors": [{"errorType": "ValidationError"}]}, False),
         (200, {"errors": [{"message": "no type"}]}, False),
         (200, {"errors": "UnauthorizedException"}, False),
