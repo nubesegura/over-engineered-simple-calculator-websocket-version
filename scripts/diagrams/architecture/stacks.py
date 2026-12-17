@@ -40,7 +40,7 @@ STACK_NODES: dict[str, dict[str, Any]] = {
         "sub": "stk-useast2-oecalc-ws-dev",
         "badge": "SAM",
         "bk": "info",
-        "detail": "stk-useast2-oecalc-ws-dev: template.yaml with EnvType dev, CognitoMode shared (no own pool, client or ops group: the pool of the webpage repository), AcceptQueryToken true (token in the URL accepted, authorizer without identity source) and the ws custom domain ws.<web domain>. No point-in-time recovery, no deletion protection, logs kept 14 days. Can be removed by Destroy DEV.",
+        "detail": "stk-useast2-oecalc-ws-dev: template.yaml with EnvType dev, CognitoMode shared (no own pool, client or ops group: the pool of the webpage repository), AcceptQueryToken true (token in the URL accepted, authorizer without identity source) and the ws custom domain wss.<web domain>. No point-in-time recovery, no deletion protection, logs kept 14 days. Can be removed by Destroy DEV.",
     },
     "s_prod": {
         "x": 820,
@@ -76,7 +76,7 @@ STACK_NODES: dict[str, dict[str, Any]] = {
         "icon": "cfn-stack",
         "title": "shared-resources",
         "sub": "ws certificate, DNS",
-        "detail": "Stacks of the shared-resources repository: the certificate of ws.<web domain> (ARN in SSM /oecalc/dev/ws-certificate-arn), the DNS alias record and the expiry alarms. It reads the regional target that the dev stack publishes in SSM /oecalc/dev/api-backends/ws/*. Must deploy the certificate first (ADR 0014).",
+        "detail": "Stacks of the shared-resources repository: the certificate of wss.<web domain> (ARN in SSM /oecalc/dev/ws-certificate-arn), the DNS alias record and the expiry alarms. It reads the regional target that the dev stack publishes in SSM /oecalc/dev/api-backends/ws/*. Must deploy the certificate first (ADR 0014).",
     },
 }
 
@@ -297,11 +297,11 @@ RESOURCES: dict[str, tuple[str, str]] = {
         "f_logs",
     ),
     "WsDomainName": (
-        "Regional custom domain ws.<web domain>, TLS 1.2, with the certificate of shared-resources.",
+        "Regional custom domain wss.<web domain>, TLS 1.2, with the certificate of shared-resources.",
         "d_dom",
     ),
     "WsApiMapping": (
-        "Maps the custom domain to the WebSocket stage without a path, so the URL is wss://ws.<web domain>.",
+        "Maps the custom domain to the WebSocket stage without a path, so the URL is wss://wss.<web domain>.",
         "d_dom",
     ),
     "WsDnsNameParameter": (

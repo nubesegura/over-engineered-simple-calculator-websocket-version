@@ -35,7 +35,7 @@ def stack_with(outputs: dict[str, str]) -> FakeStacks:
 
 
 def test_all_outputs_are_read_including_the_custom_websocket_url() -> None:
-    outputs = {**REQUIRED, **OPTIONAL, "WebSocketCustomUrl": "wss://ws.example.invalid"}
+    outputs = {**REQUIRED, **OPTIONAL, "WebSocketCustomUrl": "wss://wss.example.invalid"}
     client = stack_with(outputs)
 
     config = config_from_stack(client, STACK)
@@ -49,7 +49,7 @@ def test_all_outputs_are_read_including_the_custom_websocket_url() -> None:
         websocket_url="wss://example.invalid/dev",
         events_http_domain="events.example.invalid",
         events_realtime_domain="events-rt.example.invalid",
-        websocket_custom_url="wss://ws.example.invalid",
+        websocket_custom_url="wss://wss.example.invalid",
     )
 
 

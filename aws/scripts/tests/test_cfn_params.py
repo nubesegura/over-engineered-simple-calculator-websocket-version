@@ -11,13 +11,13 @@ import pytest
 import cfn_params
 from iac_common import ScriptError, load_parameters
 
-RUNTIME = {"CognitoUserPoolId": "us-east-2_ExamplePool", "WsDomainName": "ws.example.invalid"}
+RUNTIME = {"CognitoUserPoolId": "us-east-2_ExamplePool", "WsDomainName": "wss.example.invalid"}
 
 
 def test_build_merges_file_and_runtime_values() -> None:
     built = cfn_params.build_parameters({"EnvironmentType": "dev"}, RUNTIME)
     assert {"ParameterKey": "EnvironmentType", "ParameterValue": "dev"} in built
-    assert {"ParameterKey": "WsDomainName", "ParameterValue": "ws.example.invalid"} in built
+    assert {"ParameterKey": "WsDomainName", "ParameterValue": "wss.example.invalid"} in built
     assert len(built) == 3
 
 

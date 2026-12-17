@@ -137,8 +137,8 @@ Optional: `--ws-url` (default: the `WebSocketUrl` output of the dev stack), `--p
 secret, default `clientSecret`), `--username`. Exit 0 when every check passed. Offline tests:
 `python -m pytest scripts/e2e/tests -q`.
 
-`--use-custom-url` (instead of `--ws-url`) reads the `WebSocketCustomUrl` output of the dev stack (`wss://ws.<web domain>`).
-The URL is validated by `custom_url.py` before the secret is read. `--use-custom-url` accepts only a plain `wss://ws.<domain>` output (no userinfo, port, query,
+`--use-custom-url` (instead of `--ws-url`) reads the `WebSocketCustomUrl` output of the dev stack (`wss://wss.<web domain>`).
+The URL is validated by `custom_url.py` before the secret is read. `--use-custom-url` accepts only a plain `wss://wss.<domain>` output (no userinfo, port, query,
 fragment, trailing dot or `.amazonaws.com` host) and validates it before the secret is read.
 
 ## Authenticated driver (`auth_e2e.py`, dev only, requirement 17.3)

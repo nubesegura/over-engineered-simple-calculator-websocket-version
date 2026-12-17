@@ -292,7 +292,7 @@ def test_an_aws_error_code_is_printed_but_not_its_message(
     assert PASSWORD not in output
 
 
-CUSTOM_URL = "wss://ws.example.invalid"
+CUSTOM_URL = "wss://wss.example.invalid"
 
 
 def custom_args(*extra: str) -> list[str]:
@@ -315,7 +315,7 @@ def test_use_custom_url_reads_the_custom_output_and_runs_the_checks(
 
     assert code == 0
     assert asked == [("stk-useast2-oecalc-ws-dev", "WebSocketCustomUrl")]
-    assert all(url.startswith("wss://ws.example.invalid/?token=") for url in server.urls)
+    assert all(url.startswith("wss://wss.example.invalid/?token=") for url in server.urls)
     assert "PASS calculate and idempotent repeat" in capsys.readouterr().out
 
 
@@ -362,21 +362,22 @@ def test_use_custom_url_keeps_the_dev_only_refusal(extra: list[str]) -> None:
 
 
 BYPASS_URLS = [
-    "https://ws.example.invalid",
+    "https://wss.example.invalid",
+    "wss://ws.example.invalid",
     "wss://abc.execute-api.us-east-2.amazonaws.com/dev",
     "wss://x.invalid/prod",
-    "wss://ws.@evil.example/",
-    "wss://ws.x.amazonaws.com./",
-    "wss://ws.x.amazonaws.com/",
+    "wss://wss.@evil.example/",
+    "wss://wss.x.amazonaws.com./",
+    "wss://wss.x.amazonaws.com/",
     "wss://WS.X.AMAZONAWS.COM/",
-    "wss://ws.example.invalid:0/",
-    "wss://ws.example.invalid:8443/",
-    "wss://user:pass@ws.example.invalid/",
-    "wss://evil.example@ws.example.invalid/",
-    "wss://ws.example.invalid/?a=b",
-    "wss://ws.example.invalid/#f",
-    "wss://ws.example.invalid./",
-    "wss://ws.example.invalid/dev",
+    "wss://wss.example.invalid:0/",
+    "wss://wss.example.invalid:8443/",
+    "wss://user:pass@wss.example.invalid/",
+    "wss://evil.example@wss.example.invalid/",
+    "wss://wss.example.invalid/?a=b",
+    "wss://wss.example.invalid/#f",
+    "wss://wss.example.invalid./",
+    "wss://wss.example.invalid/dev",
     "wss://notws.example.invalid/",
     "",
 ]
@@ -420,14 +421,14 @@ def test_use_custom_url_connects_only_to_the_validated_host(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        smoke, "stack_output", lambda session, stack, key: "WSS://WS.Example.INVALID/"
+        smoke, "stack_output", lambda session, stack, key: "WSS://WSS.Example.INVALID/"
     )
     server = FakeServer()
 
     assert (
         smoke.main(custom_args(), session=FakeSession(FakeCognito()), connector=server.connect) == 0
     )
-    assert all(url.startswith("wss://ws.example.invalid/?token=") for url in server.urls)
+    assert all(url.startswith("wss://wss.example.invalid/?token=") for url in server.urls)
 
 
 def test_token_url_adds_the_root_path_when_there_is_none() -> None:

@@ -1,4 +1,4 @@
-"""Strict parse of the WebSocket custom domain URL (`wss://ws.<domain>`), shared by the e2e scripts."""
+"""Strict parse of the WebSocket custom domain URL (`wss://wss.<domain>`), shared by the e2e scripts."""
 
 from __future__ import annotations
 
@@ -35,13 +35,13 @@ def split_ws_url(url: str) -> tuple[str, str]:
 
 
 def split_custom_ws_url(url: str, allow_path: bool = True) -> tuple[str, str]:
-    """The custom domain URL: a strict wss URL whose host starts with `ws.` and is not an amazonaws.com host."""
+    """The custom domain URL: a strict wss URL whose host starts with `wss.` and is not an amazonaws.com host."""
     host, path = split_ws_url(url)
     if (
-        not host.startswith("ws.")
+        not host.startswith("wss.")
         or host == "amazonaws.com"
         or host.endswith(".amazonaws.com")
         or (not allow_path and path != "/")
     ):
-        raise ValueError("expected a custom wss://ws.<domain> URL (not an amazonaws.com host)")
+        raise ValueError("expected a custom wss://wss.<domain> URL (not an amazonaws.com host)")
     return host, path

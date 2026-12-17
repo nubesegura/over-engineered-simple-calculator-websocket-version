@@ -36,7 +36,7 @@ STACK = {
     "UserPoolId": "pool-example",
     "UserPoolClientId": "client-example",
     "GraphQlUrl": "https://graphql.example.invalid/graphql",
-    "WebSocketUrl": "wss://ws.example.invalid/dev",
+    "WebSocketUrl": "wss://wss.example.invalid/dev",
     "EventsHttpDomain": "events.example.invalid",
     "EventsRealtimeDomain": "events-rt.example.invalid",
 }
@@ -668,16 +668,20 @@ def test_env_file_sets_only_unset_e2e_variables(tmp_path: Path) -> None:
 
 
 def test_custom_url_parser_accepts_only_a_plain_custom_host() -> None:
-    assert split_custom_ws_url("wss://ws.example.org", allow_path=False) == ("ws.example.org", "/")
+    assert split_custom_ws_url("wss://wss.example.org", allow_path=False) == (
+        "wss.example.org",
+        "/",
+    )
     for bad in (
-        "wss://ws.example.org:443",
-        "wss://u@ws.example.org",
-        "wss://ws.example.org/?x=1",
+        "wss://wss.example.org:443",
+        "wss://u@wss.example.org",
+        "wss://wss.example.org/?x=1",
         "wss://api.example.org",
-        "wss://ws.abc.execute-api.us-east-2.amazonaws.com",
-        "ws://ws.example.org",
+        "wss://ws.example.org",
+        "wss://wss.abc.execute-api.us-east-2.amazonaws.com",
+        "ws://wss.example.org",
     ):
         with pytest.raises(ValueError):
             split_custom_ws_url(bad)
     with pytest.raises(ValueError):
-        split_custom_ws_url("wss://ws.example.org/dev", allow_path=False)
+        split_custom_ws_url("wss://wss.example.org/dev", allow_path=False)

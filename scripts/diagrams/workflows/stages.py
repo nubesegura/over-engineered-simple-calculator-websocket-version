@@ -218,7 +218,7 @@ stages = {
             ),
             task(
                 "Check the ws certificate",
-                "Only with WsBaseDomain (dev): the ARN in SSM /oecalc/<env>/ws-certificate-arn (shared-resources) must be a us-east-2 ACM certificate, ISSUED, covering ws.<domain>; it is masked and passed to sam deploy.",
+                "Only with WsBaseDomain (dev): the ARN in SSM /oecalc/<env>/ws-certificate-arn (shared-resources) must be a us-east-2 ACM certificate, ISSUED, covering wss.<domain>; it is masked and passed to sam deploy.",
                 "Check the ws certificate covers the ws host (dev)",
             ),
         ],
@@ -262,7 +262,7 @@ stages = {
             ),
             task(
                 "Check the ws custom domain",
-                "Only when the output WebSocketCustomUrl exists: scripts/check_custom_domain.py needs 401 or 403 on an anonymous upgrade to wss://ws.<domain> (DNS retried) and prints the status of api.<domain>.",
+                "Only when the output WebSocketCustomUrl exists: scripts/check_custom_domain.py needs 401 or 403 on an anonymous upgrade to wss://wss.<domain> (DNS retried) and prints the status of api.<domain>.",
                 "Check the ws custom domain",
             ),
             task(

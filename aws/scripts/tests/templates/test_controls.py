@@ -25,6 +25,7 @@ from conftest import (
     as_list,
     fixture_names,
     is_ref,
+    parameter_problem,
     props,
     refusals,
     refused_by_rule,
@@ -500,7 +501,7 @@ BAD_CASES: tuple[tuple[str, str, str, dict[str, str]], ...] = (
         "certificate set",
         {"WsCertificateArn": "arn:aws:acm:us-east-2:123456789012:certificate/00000000-0000-0000-0000-000000000000"},
     ),
-    ("NonDevNoCustomDomain", "prod", "domain set", {"WsDomainName": "ws.example.invalid"}),
+    ("NonDevNoCustomDomain", "prod", "domain set", {"WsDomainName": "wss.example.invalid"}),
     ("CustomDomainNeedsBoth", "dev", "domain on without certificate", {"WsCertificateArn": ""}),
     ("CustomDomainNeedsBoth", "dev", "domain on without host name", {"WsDomainName": ""}),
     ("ProdInvariants", "prod", "no deletion protection", {"TableDeletionProtection": "false"}),
@@ -859,3 +860,19 @@ def test_fixtures_and_cases_match(fixtures_dir: Path) -> None:
 def test_every_check_has_a_fixture() -> None:
     defined = {name for name, value in globals().items() if name.startswith("check_") and callable(value)}
     assert defined == {fn.__name__ for fn in CHECKS}
+
+
+@pytest.mark.parametrize("template_name", ["root", "api"])
+@pytest.mark.parametrize(
+    ("host", "accepted"),
+    [
+        ("ws.example.invalid", False),
+        ("wsss.example.invalid", False),
+        ("wss.example.invalid", True),
+        ("", True),
+    ],
+)
+def test_ws_domain_name_pattern(tree: Tree, template_name: str, host: str, accepted: bool) -> None:
+    """Both templates accept only an empty value or a host that starts with the label wss."""
+    template = tree.root if template_name == "root" else tree.nested[template_name]
+    assert (parameter_problem(template, "WsDomainName", host) is None) is accepted

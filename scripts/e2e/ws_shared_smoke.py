@@ -7,7 +7,7 @@ another app client of the pool (wrong audience) is refused. That last check runs
 given (the shared pool has no second client yet); otherwise it is reported as SKIP.
 
 With `--use-custom-url` the URL is the WebSocketCustomUrl output of the dev stack; it is validated first (the strict parser
-of custom_url.py: wss, host `ws.*`, no userinfo, port, query, fragment, trailing dot or amazonaws.com host) and refused
+of custom_url.py: wss, host `wss.*`, no userinfo, port, query, fragment, trailing dot or amazonaws.com host) and refused
 before the secret is read.
 
 The client secret is read at run time from the Secrets Manager secret named by `--secret-id`, with the owner's AWS
@@ -214,7 +214,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     urls.add_argument(
         "--use-custom-url",
         action="store_true",
-        help="use the WebSocketCustomUrl output (wss://ws.<web domain>) of the dev stack instead of the stage URL",
+        help="use the WebSocketCustomUrl output (wss://wss.<web domain>) of the dev stack instead of the stage URL",
     )
     parser.add_argument("--client-id", required=True, help="webpage app client ID")
     parser.add_argument(
@@ -292,7 +292,7 @@ def run(args: argparse.Namespace, session: Any, connector: Connector) -> dict[st
             )
         except ValueError:
             raise SystemExit(
-                "refused: the WebSocketCustomUrl output is not a custom wss://ws.<domain> URL"
+                "refused: the WebSocketCustomUrl output is not a custom wss://wss.<domain> URL"
             ) from None
         ws_url = (
             f"wss://{host}"  # rebuilt from the validated host: nothing else of the output is used

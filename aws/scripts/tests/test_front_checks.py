@@ -19,7 +19,7 @@ ACCOUNT = "123456789012"
 ROLE_ARN = f"arn:aws:iam::{ACCOUNT}:role/example-deploy"
 BUCKET = "example-artifacts-bucket"
 CERT_ARN = f"arn:aws:acm:us-east-2:{ACCOUNT}:certificate/00000000-0000-0000-0000-000000000000"
-HOST = "ws.example.invalid"
+HOST = "wss.example.invalid"
 CW_ROLE = f"arn:aws:iam::{ACCOUNT}:role/example-apigw-logs"
 POOL = "us-east-2_ExamplePool"
 WEB = "examplewebclient000001"
@@ -250,12 +250,23 @@ def test_certificate_must_be_issued(fakes: Fakes, out: io.StringIO, status: str)
         run(fakes, out)
 
 
-@pytest.mark.parametrize("host", ["*.example.invalid", "www.example.invalid", "ws.*.example.invalid", "ws.", ""])
-def test_certificate_host_must_start_with_ws_and_have_no_wildcard(fakes: Fakes, out: io.StringIO, host: str) -> None:
+@pytest.mark.parametrize(
+    "host",
+    [
+        "*.example.invalid",
+        "www.example.invalid",
+        "ws.example.invalid",
+        "wss.*.example.invalid",
+        "ws.",
+        "wss.",
+        "",
+    ],
+)
+def test_certificate_host_must_start_with_wss_and_have_no_wildcard(fakes: Fakes, out: io.StringIO, host: str) -> None:
     fakes.certificate = {"Status": "ISSUED", "DomainName": host}
     with pytest.raises(FrontCheckError, match="certificate host") as error:
         run(fakes, out)
-    assert not host or host not in str(error.value).replace("'ws.'", "")
+    assert not host or host not in str(error.value).replace("'wss.'", "")
 
 
 def test_no_describe_certificate_output_is_printed(fakes: Fakes, out: io.StringIO) -> None:
