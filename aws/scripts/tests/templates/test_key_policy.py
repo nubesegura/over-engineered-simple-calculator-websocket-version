@@ -1,6 +1,6 @@
 """Key policy tests: the environment key, its alias and every statement of its policy.
 
-The policy has ten statements; an eleventh exists only when the account-level API Gateway
+The policy has eleven statements; a twelfth exists only when the account-level API Gateway
 logs role is supplied. Each check returns violations and is exercised on the real tree
 (none) and on a planted defect (``fixtures/templates/key_policy``). Offline only.
 """
@@ -45,6 +45,7 @@ SIDS_WITHOUT_ROLE = [
     "KeyAdministration",
     "WorkloadRolesUse",
     "DeployRoleUse",
+    "DeployRoleDecrypt",
     "DeployRoleGrants",
     "OperatorLogRead",
     "OperatorLogReadDescribe",
@@ -156,14 +157,14 @@ def check_key_properties(tree: Tree) -> list[str]:
 
 
 def check_statement_set(tree: Tree) -> list[str]:
-    """Ten statements with the expected ids; the API Gateway logs role statement is the only optional one."""
+    """Eleven statements with the expected ids; the API Gateway logs role statement is the only optional one."""
     problems: list[str] = []
     without = [str(s.get("Sid")) for s in policy_statements(tree, role_supplied=False)]
     if without != SIDS_WITHOUT_ROLE:
-        problems.append(f"expected ten statements without the logs role {SIDS_WITHOUT_ROLE}, found {without}")
+        problems.append(f"expected eleven statements without the logs role {SIDS_WITHOUT_ROLE}, found {without}")
     with_role = [str(s.get("Sid")) for s in policy_statements(tree, role_supplied=True)]
     if with_role != [*SIDS_WITHOUT_ROLE[:-2], S7_SID, *SIDS_WITHOUT_ROLE[-2:]]:
-        problems.append(f"expected eleven statements with the logs role, found {with_role}")
+        problems.append(f"expected twelve statements with the logs role, found {with_role}")
     return problems
 
 
@@ -228,10 +229,10 @@ def check_workload_use(tree: Tree) -> list[str]:
 def check_deploy_role(tree: Tree) -> list[str]:
     problems = []
     sids = by_sid(tree)
-    use, grants = sids.get("DeployRoleUse"), sids.get("DeployRoleGrants")
-    if use is None or grants is None:
-        return ["DeployRoleUse or DeployRoleGrants: missing"]
-    for sid, statement in (("DeployRoleUse", use), ("DeployRoleGrants", grants)):
+    use, decrypt, grants = sids.get("DeployRoleUse"), sids.get("DeployRoleDecrypt"), sids.get("DeployRoleGrants")
+    if use is None or decrypt is None or grants is None:
+        return ["DeployRoleUse, DeployRoleDecrypt or DeployRoleGrants: missing"]
+    for sid, statement in (("DeployRoleUse", use), ("DeployRoleDecrypt", decrypt), ("DeployRoleGrants", grants)):
         if statement.get("Effect") != "Allow" or not _principal_root(statement):
             problems.append(f"{sid}: not an Allow for the account root")
         if sub_text(_conditions(statement).get("ArnEquals", {}).get("aws:PrincipalArn")) != DEPLOY_ROLE:
@@ -240,6 +241,10 @@ def check_deploy_role(tree: Tree) -> list[str]:
         problems.append("DeployRoleUse: actions are not exactly kms:DescribeKey")
     if _via(use) != sorted(_service(s) for s in ("dynamodb", "logs", "sqs", "sns")):
         problems.append("DeployRoleUse: kms:ViaService is not exactly dynamodb, logs, sqs and sns")
+    if _actions(decrypt) != {"kms:Decrypt"}:
+        problems.append("DeployRoleDecrypt: actions are not exactly kms:Decrypt")
+    if _via(decrypt) != [_service("dynamodb")]:
+        problems.append("DeployRoleDecrypt: kms:ViaService is not exactly dynamodb")
     if _actions(grants) != {"kms:CreateGrant"}:
         problems.append("DeployRoleGrants: actions are not exactly kms:CreateGrant")
     if _via(grants) != [_service("dynamodb")]:
@@ -380,10 +385,10 @@ CASES: dict[str, tuple[Check, tuple[str, ...]]] = {
     "key_alias_wrong": (check_key_properties, ("alias name is not",)),
     "key_output_missing": (check_key_properties, ("output KmsKeyArn is missing",)),
     "key_second": (check_key_properties, ("expected one KMS key, found 2",)),
-    "statement_s4_merged": (check_statement_set, ("expected ten statements without the logs role",)),
-    "statement_extra": (check_statement_set, ("expected ten statements without the logs role",)),
-    "statement_sid_renamed": (check_statement_set, ("expected ten statements without the logs role",)),
-    "statement_s7_unconditional": (check_statement_set, ("expected ten statements without the logs role",)),
+    "statement_s4_merged": (check_statement_set, ("expected eleven statements without the logs role",)),
+    "statement_extra": (check_statement_set, ("expected eleven statements without the logs role",)),
+    "statement_sid_renamed": (check_statement_set, ("expected eleven statements without the logs role",)),
+    "statement_s7_unconditional": (check_statement_set, ("expected eleven statements without the logs role",)),
     "allow_principal_star": (check_no_open_allow, ("DeployRoleUse: Allow for principal *",)),
     "allow_kms_star": (check_no_open_allow, ("KeyAdministration: Allow for kms:*",)),
     "allow_sqs_service": (check_no_open_allow, ("Allow for the SNS or SQS service principal",)),
@@ -396,6 +401,15 @@ CASES: dict[str, tuple[Check, tuple[str, ...]]] = {
     "s3_grants_via_service_widened": (check_deploy_role, ("DeployRoleGrants: kms:ViaService is not exactly dynamodb",)),
     "s3_grants_without_aws_resource": (check_deploy_role, ("kms:GrantIsForAWSResource is not required",)),
     "s3_use_has_create_grant": (check_deploy_role, ("DeployRoleUse: actions are not exactly kms:DescribeKey",)),
+    "s3_use_has_decrypt": (check_deploy_role, ("DeployRoleUse: actions are not exactly kms:DescribeKey",)),
+    "s3_decrypt_has_generate_data_key": (
+        check_deploy_role,
+        ("DeployRoleDecrypt: actions are not exactly kms:Decrypt",),
+    ),
+    "s3_decrypt_via_service_widened": (
+        check_deploy_role,
+        ("DeployRoleDecrypt: kms:ViaService is not exactly dynamodb",),
+    ),
     "s3_role_condition_removed": (check_deploy_role, ("DeployRoleUse: aws:PrincipalArn is not the deployment role",)),
     "s3_use_via_service_narrow": (check_deploy_role, ("DeployRoleUse: kms:ViaService is not exactly",)),
     "s4_decrypt_without_context": (check_operator_log_read, ("OperatorLogRead: encryption context is not the four",)),
