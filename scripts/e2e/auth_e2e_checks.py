@@ -28,7 +28,7 @@ from e2e_redact import FAIL, PASS, RECORD, SKIP, Masker, Report
 
 REFUSED_STATUSES = (401, 403)
 # AppSync error types for a caller that is authenticated but not allowed (a malformed request gives other types).
-UNAUTHORIZED_TYPES = ("UnauthorizedException", "Unauthorized")
+UNAUTHORIZED_TYPES = ("UnauthorizedException", "Unauthorized", "UNAUTHORIZED")
 EVENTS_SUBPROTOCOL = "aws-appsync-event-ws"
 # Offered on every `$connect`: without it the prod API answers 401 before the authorizer runs.
 WS_SUBPROTOCOL = "oecalc.v1"
