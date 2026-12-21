@@ -4,8 +4,8 @@
     {
       "op": "replace",
       "file": ".github/workflows/aws-ci.yml",
-      "old": "    timeout-minutes: 15\n    defaults:",
-      "new": "    timeout-minutes: 15\n    permissions:\n      id-token: write\n    defaults:"
+      "old": "    timeout-minutes: 15\n    steps:",
+      "new": "    timeout-minutes: 15\n    permissions:\n      id-token: write\n    steps:"
     }
   ]
 }

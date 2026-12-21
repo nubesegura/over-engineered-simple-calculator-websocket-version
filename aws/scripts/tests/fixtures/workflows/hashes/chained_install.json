@@ -3,9 +3,9 @@
   "edits": [
     {
       "op": "replace",
-      "file": ".github/workflows/aws-ci.yml",
-      "old": "--require-hashes -r aws/scripts/locks/requirements-checkov.txt\n",
-      "new": "--require-hashes -r aws/scripts/locks/requirements-checkov.txt && pip install checkov\n"
+      "file": ".github/workflows/deploy.yml",
+      "old": "\"$RUNNER_TEMP/sam-venv/bin/python\" -m pip install --disable-pip-version-check --require-hashes -r aws/scripts/locks/requirements-sam.txt",
+      "new": "\"$RUNNER_TEMP/sam-venv/bin/python\" -m pip install --disable-pip-version-check --require-hashes -r aws/scripts/locks/requirements-sam.txt && pip install checkov"
     }
   ]
 }

@@ -252,17 +252,6 @@ Resources:
 
   CalculateFunction:
     Type: AWS::Serverless::Function
-    Metadata:
-      checkov:
-        skip:
-          - id: CKV_AWS_116
-            comment: WS-CKV-SKIPS - Called synchronously by the GraphQL API, so a dead-letter queue has nothing to catch
-          - id: CKV_AWS_117
-            comment: WS-CKV-SKIPS - No private network resource to reach; the function calls only public AWS endpoints
-          - id: CKV_AWS_115
-            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; load is bounded upstream
-          - id: CKV_AWS_173
-            comment: WS-CKV-SKIPS - Environment variables hold table names only and use the service-managed key
     Properties:
       FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-calculate-${EnvironmentType}"
       Description: Direct resolver of the calculate mutation
@@ -361,17 +350,6 @@ Resources:
 
   WsAuthorizerFunction:
     Type: AWS::Serverless::Function
-    Metadata:
-      checkov:
-        skip:
-          - id: CKV_AWS_116
-            comment: WS-CKV-SKIPS - Called synchronously by the WebSocket API, so a dead-letter queue has nothing to catch
-          - id: CKV_AWS_117
-            comment: WS-CKV-SKIPS - The function must reach the public identity provider key endpoint; there is no private network
-          - id: CKV_AWS_115
-            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; connects are throttled on the stage
-          - id: CKV_AWS_173
-            comment: WS-CKV-SKIPS - Environment variables hold identifiers only and use the service-managed key
     Properties:
       FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-authorizer-${EnvironmentType}"
       Description: Request authorizer of the WebSocket connect route
@@ -491,17 +469,6 @@ Resources:
 
   WsHandlerFunction:
     Type: AWS::Serverless::Function
-    Metadata:
-      checkov:
-        skip:
-          - id: CKV_AWS_116
-            comment: WS-CKV-SKIPS - Called synchronously by the WebSocket API, so a dead-letter queue has nothing to catch
-          - id: CKV_AWS_117
-            comment: WS-CKV-SKIPS - No private network resource to reach; the function calls only public AWS endpoints
-          - id: CKV_AWS_115
-            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; load is bounded by the stage throttles
-          - id: CKV_AWS_173
-            comment: WS-CKV-SKIPS - Environment variables hold names and host names only and use the service-managed key
     Properties:
       FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-handler-${EnvironmentType}"
       Description: Handler of the WebSocket routes
@@ -620,17 +587,6 @@ Resources:
 
   OpsPublisherFunction:
     Type: AWS::Serverless::Function
-    Metadata:
-      checkov:
-        skip:
-          - id: CKV_AWS_116
-            comment: WS-CKV-SKIPS - No dead-letter queue on the function itself, because failed stream batches go to the on-failure destination of the stream mapping (LMB-10 met)
-          - id: CKV_AWS_117
-            comment: WS-CKV-SKIPS - No private network resource to reach; the function calls only the public Events endpoint
-          - id: CKV_AWS_115
-            comment: LAMBDA-CONCURRENCY-QUOTA - Reserved concurrency would not fit the low account quota of a new account; concurrency follows the table shards
-          - id: CKV_AWS_173
-            comment: WS-CKV-SKIPS - Environment variables hold names and host names only and use the service-managed key
     Properties:
       FunctionName: !Sub "fnc-${StrippedRegion}-${Context}-${Workload}-ops-publisher-${EnvironmentType}"
       Description: Publishes stored calculations to the operations channels
@@ -824,11 +780,6 @@ Resources:
 
   GraphQlApi:
     Type: AWS::AppSync::GraphQLApi
-    Metadata:
-      checkov:
-        skip:
-          - id: CKV2_AWS_33
-            comment: APPSYNC-WAF - A web ACL cannot be created here; the account-level regional web ACL is not available yet
     Properties:
       Name: !Sub "gql-${StrippedRegion}-${Context}-${Workload}-${EnvironmentType}"
       AuthenticationType: AMAZON_COGNITO_USER_POOLS

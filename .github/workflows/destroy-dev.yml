@@ -8,7 +8,6 @@ name: Destroy DEV
 #   4. there is no destroy workflow for prod.
 # It does not read IAC_TOOL. Nothing owned by another repository is touched (shared pool, SSM contract names,
 # artifacts bucket). Leftovers are searched by the repo-name tag and by name patterns after a destroy.
-# checkov:skip=CKV_GHA_7: the dispatch inputs (mode, confirm) are intentional and only choose the run mode; deviation GHA-DISPATCH-INPUTS, review by 2027-03-31
 on:
   workflow_dispatch:
     inputs:

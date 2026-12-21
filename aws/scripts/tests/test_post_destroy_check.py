@@ -237,7 +237,7 @@ def test_untagged_leftover_matching_a_name_pattern_fails() -> None:
         ("log group", "log_groups", ["/aws/lambda/fnc-useast2-oecalc-ws-calculate-dev"]),
         ("log group", "log_groups", [NAMES["logGroups"][1]]),
         ("topic", "topics", [NAMES["topics"][0]]),
-        ("alarm", "alarms", ["alrm-useast2-oecalc-ws-errors-dev"]),
+        ("alarm", "alarms", [NAMES["alarms"][0]]),
         ("key alias", "aliases", [NAMES["kmsAliases"][0]]),
         ("GraphQL API", "graphql", [NAMES["apis"]["graphql"]]),
         ("Events API", "events", [NAMES["apis"]["events"]]),
@@ -256,7 +256,7 @@ def test_each_name_pattern_is_searched(kind: str, attribute: str, value: Any) ->
 def test_names_that_only_look_alike_do_not_fail() -> None:
     world = World(
         log_groups=["/aws/lambda/fnc-useast2-oecalc-ws-calculate-prod"],
-        alarms=["alrm-useast2-oecalc-ws-errors-prod"],
+        alarms=["alrm-useast2-oecalc-ws-errors-prod", "alrm-useast2-oecalc-ws-cert-expiry-30d-dev"],
         topics=["sns-useast2-oecalc-ws-alerts-prod"],
         graphql=["gql-useast2-oecalc-ws-prod"],
     )

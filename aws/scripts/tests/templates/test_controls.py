@@ -98,22 +98,6 @@ ACCESS_LOG_FIELDS = {
     "authorizeStatus": "$context.authorize.status",
     "subPrefix": "$context.authorizer.subPrefix",
 }
-ALLOWED_SKIPS = {
-    "CKV_AWS_28": "AWS::DynamoDB::Table",
-    "CKV_AWS_115": "AWS::Serverless::Function",
-    "CKV_AWS_116": "AWS::Serverless::Function",
-    "CKV_AWS_117": "AWS::Serverless::Function",
-    "CKV_AWS_173": "AWS::Serverless::Function",
-    "CKV2_AWS_33": "AWS::AppSync::GraphQLApi",
-}
-ALLOWED_SKIP_ROWS = {
-    "CKV_AWS_28": "DDB-CKV28-SKIPS",
-    "CKV_AWS_115": "LAMBDA-CONCURRENCY-QUOTA",
-    "CKV_AWS_116": "WS-CKV-SKIPS",
-    "CKV_AWS_117": "WS-CKV-SKIPS",
-    "CKV_AWS_173": "WS-CKV-SKIPS",
-    "CKV2_AWS_33": "APPSYNC-WAF",
-}
 
 
 def _all_nested(tree: Tree, resource_type: str) -> list[tuple[str, str, dict[str, Any]]]:
@@ -464,25 +448,13 @@ def check_tables(tree: Tree) -> list[str]:
     return problems
 
 
-def check_checkov_skips(tree: Tree) -> list[str]:
-    """Inline skips only for recorded ids and the resource types they were accepted for.
-
-    Each skip carries a reason that starts with its deviation row id.
-    """
+def check_no_checkov_skips(tree: Tree) -> list[str]:
+    """No inline Checkov exception in any template: exceptions live only in the central rules repository."""
     problems: list[str] = []
     for template_name, template in tree.templates().items():
         for name, body in resources(template):
-            for skip in ((body.get("Metadata") or {}).get("checkov") or {}).get("skip") or []:
-                skip_id = skip.get("id")
-                if skip_id not in ALLOWED_SKIPS:
-                    problems.append(f"{template_name}: {name} skips {skip_id}, which is not a recorded deviation")
-                elif body.get("Type") != ALLOWED_SKIPS[skip_id]:
-                    problems.append(f"{template_name}: {name} skips {skip_id} on a {body.get('Type')}")
-                comment = str(skip.get("comment") or "").strip()
-                if not comment:
-                    problems.append(f"{template_name}: {name} skip {skip_id} has no comment")
-                elif not comment.startswith(f"{ALLOWED_SKIP_ROWS.get(skip_id, '?')} - "):
-                    problems.append(f"{template_name}: {name} skip {skip_id} comment lacks its deviation row id")
+            if (body.get("Metadata") or {}).get("checkov"):
+                problems.append(f"{template_name}: {name} carries an inline Checkov exception")
     return problems
 
 
@@ -724,10 +696,7 @@ CASES: dict[str, tuple[Check, tuple[str, ...]]] = {
     "tables_idempotency_without_ttl": (check_tables, ("the 24-hour record expiry is not enabled",)),
     "tables_idempotency_pitr": (check_tables, ("IdempotencyTable: has point-in-time recovery",)),
     "tables_idempotency_insights": (check_tables, ("IdempotencyTable: has Contributor Insights",)),
-    "skip_unknown_id": (check_checkov_skips, ("skips CKV_AWS_999, which is not a recorded deviation",)),
-    "skip_without_comment": (check_checkov_skips, ("skip CKV_AWS_28 has no comment",)),
-    "skip_without_row_id": (check_checkov_skips, ("skip CKV_AWS_28 comment lacks its deviation row id",)),
-    "skip_on_wrong_resource": (check_checkov_skips, ("skips CKV_AWS_28 on a AWS::SQS::Queue",)),
+    "inline_checkov_skip": (check_no_checkov_skips, ("carries an inline Checkov exception",)),
     "rule_support_email_deleted": (check_rules_refuse_bad_cases, ("rule SupportEmailPresent does not refuse",)),
     "rule_query_token_deleted": (check_rules_refuse_bad_cases, ("rule ProdNoQueryToken does not refuse",)),
     "rule_query_token_condition_dev": (

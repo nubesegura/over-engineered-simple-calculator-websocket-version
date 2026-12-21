@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 import yaml
 
-E2E_TEST_FRAGMENTS = ("python -m pytest", "scripts/e2e/tests/test_auth_e2e.py")
+DOCS_CALL = "bash scripts/ci_local.sh docs"
 CI_WORKFLOWS = ("ci.yml", "aws-ci.yml", "azure-ci.yml")
 SCAN_WORKFLOWS = ("security-scan.yml", "custom-rules-scan.yml")
 WORKFLOWS_DIR = ".github/workflows"
@@ -43,7 +43,7 @@ MAX_TIMEOUT_MINUTES = 45  # the longest job (Snyk) of the baseline
 
 # SHA-256 over the generated security-scan workflow and everything under .github/security-scan
 # (dependabot.yml is generated too but carries a hand-added directory, so the generator check covers it).
-PINNED_DIGEST = "46738cc621e6ad7d83ffa35233ec5d018f8dbb1cb40fbefdde781fa0a617126c"
+PINNED_DIGEST = "da288c10f7066d434eab04276cdff7d31aeffdc62f3094f13b53c8d57fbbdb94"
 
 FULL_SHA = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 # pip, pip3, pip3.14, pipx, uv pip and uv tool installs (``uv pip install`` matches as ``pip install``). The
@@ -629,17 +629,11 @@ def check_front_checks_wiring(files: Files) -> list[str]:
 
 
 def check_e2e_tests_step(files: Files) -> list[str]:
-    """The docs job runs the offline tests of the authenticated e2e driver, after the dependencies are installed."""
+    """The docs job calls the CI script, which runs the offline tests of the authenticated e2e driver."""
     job = jobs(files.workflow("ci.yml")).get("docs", {})
-    names = step_names(job)
-    label = "Pytest (offline tests of the authenticated e2e driver)"
-    step = named_step(job, label)
-    if step is None:
-        return [f"ci.yml: job docs has no step {label!r}"]
-    problems = missing_fragments(step.get("run"), E2E_TEST_FRAGMENTS, f"ci.yml: job docs step {label!r}")
-    if "Install Dependencies" not in names or names.index("Install Dependencies") > names.index(label):
-        problems.append("ci.yml: job docs runs the e2e tests before the dependencies are installed")
-    return problems
+    if not any(DOCS_CALL in str(step.get("run", "")) for step in job.get("steps", [])):
+        return [f"ci.yml: job docs does not run {DOCS_CALL!r}"]
+    return []
 
 
 def check_deploy_triggers(files: Files) -> list[str]:
@@ -861,7 +855,7 @@ def check_no_pull_request_target(files: Files) -> list[str]:
 CASES: dict[str, dict[str, tuple[Check, tuple[str, ...]]]] = {
     "pins": {
         "action_tag": (check_action_pins, ("ci.yml", "'actions/checkout@v7'")),
-        "action_short_sha": (check_action_pins, ("aws-ci.yml", "actions/setup-python@6d4fd22'")),
+        "action_short_sha": (check_action_pins, ("aws-ci.yml", "actions/checkout@3d3c42e'")),
         "local_action_tag": (check_action_pins, ("front-checks/action.yml", "@v4.3.1")),
         "reusable_workflow_branch": (check_action_pins, ("ci.yml", "azure-ci.yml@main")),
     },
@@ -872,19 +866,17 @@ CASES: dict[str, dict[str, tuple[Check, tuple[str, ...]]]] = {
         "file_removed": (check_scan_digest, ("regenerate",)),
     },
     "hashes": {
-        "lock_without_flag": (check_pip_hashes, ("requirements-cfn.txt", "without --require-hashes")),
-        "bare_package": (check_pip_hashes, ("ci.yml", "'cfn-lint' is installed without --require-hashes")),
+        "lock_without_flag": (check_pip_hashes, ("requirements-sam.txt", "without --require-hashes")),
+        "bare_package": (check_pip_hashes, ("deploy.yml", "'cfn-lint' is installed without --require-hashes")),
         "scan_tools_without_flag": (check_pip_hashes, ("security-scan.yml", "requirements-scan.txt")),
         "action_installs_package": (check_pip_hashes, ("front-checks/action.yml", "'boto3'")),
         "chained_install": (check_pip_hashes, ("'checkov'",)),
-        "editable_from_vcs": (check_pip_hashes, ("'-e' is installed without --require-hashes",)),
-        "editable_unknown_path": (check_pip_hashes, ("'-e' is installed without --require-hashes",)),
         "versioned_pip_binary": (check_pip_hashes, ("'cfn-lint' is installed without --require-hashes",)),
         "uv_pip_install": (check_pip_hashes, ("'cfn-lint' is installed without --require-hashes",)),
         "uv_tool_install": (check_pip_hashes, ("'cfn-lint' is installed without --require-hashes",)),
         "bash_c_install": (check_pip_hashes, ("cannot parse the command",)),
         "unbalanced_quote": (check_pip_hashes, ("cannot parse the command",)),
-        "lock_file_missing": (check_pip_hashes, ("requirements-checkov.txt not found",)),
+        "lock_file_missing": (check_pip_hashes, ("requirements-sam.txt not found",)),
         "lock_entry_without_hash": (check_lock_hashes, ("requirements-extra.txt: left-pad==1.0.0 has no hash",)),
     },
     "gates": {
@@ -1176,9 +1168,7 @@ CASES: dict[str, dict[str, tuple[Check, tuple[str, ...]]]] = {
         "shell_option_x": (check_no_xtrace, ("shell option 'bash -x {0}'",)),
     },
     "e2e_tests": {
-        "step_removed": (check_e2e_tests_step, ("has no step",)),
-        "tests_path_changed": (check_e2e_tests_step, ("lacks 'scripts/e2e/tests/test_auth_e2e.py'",)),
-        "run_before_install": (check_e2e_tests_step, ("before the dependencies are installed",)),
+        "step_removed": (check_e2e_tests_step, ("does not run",)),
     },
     "pull_request_target": {
         "on_dev_caller": (check_no_pull_request_target, ("deploy-dev.yml: uses pull_request_target",)),
@@ -1262,10 +1252,10 @@ def test_every_fixture_has_a_case(fixtures_dir: Path, module: str) -> None:
 def test_the_scanned_files_are_the_expected_ones(files: Files) -> None:
     names = {Path(p).name for p in files.workflow_paths()}
     assert names == set(CI_WORKFLOWS + SCAN_WORKFLOWS + DEPLOY_WORKFLOWS)
-    assert files.action_paths() == [f"{ACTIONS_DIR}/front-checks/action.yml"]
+    assert files.action_paths() == [f"{ACTIONS_DIR}/front-checks/action.yml", f"{ACTIONS_DIR}/setup-iac/action.yml"]
     assert {Path(p).name for p in _hash_locked_paths(files)} >= {
         "requirements-cfn.txt",
-        "requirements-checkov.txt",
+        "requirements-sam.txt",
         "requirements-scan.txt",
     }
 
@@ -1294,3 +1284,21 @@ def test_job_permission_none_is_not_a_widening(files: Files) -> None:
         },
     )
     assert check_permissions(narrowed) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '--require-hashes -r "$ROOT/aws/scripts/locks/requirements-cfn.txt"',
+        'timeout 600 "$bin/cfn-lint" --regions us-east-2',
+        'sam" validate --lint --region us-east-2',
+        "bash scripts/ci/no_identifiers.sh",
+        "-m pytest scripts/e2e/tests/test_auth_e2e.py",
+        "lint-imports",
+    ],
+)
+def test_ci_script_keeps_the_guarded_commands(repo_root: Path, line: str) -> None:
+    """The job commands live in scripts/ci_local.sh; the guards that used to read the workflows read it here."""
+    script = (repo_root / "scripts" / "ci_local.sh").read_text(encoding="utf-8")
+    assert line in script
+    assert "checkov -" not in script.lower()

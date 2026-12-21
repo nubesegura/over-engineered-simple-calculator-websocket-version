@@ -3,8 +3,8 @@
   "edits": [
     {
       "op": "replace",
-      "file": ".github/workflows/ci.yml",
-      "old": "pip install -r aws/scripts/requirements-dev.txt",
+      "file": ".github/workflows/deploy.yml",
+      "old": "\"$RUNNER_TEMP/sam-venv/bin/python\" -m pip install --disable-pip-version-check --require-hashes -r aws/scripts/locks/requirements-sam.txt",
       "new": "pip3.14 install cfn-lint"
     }
   ]

@@ -1,0 +1,18 @@
+name: Set up the CI tool chain
+description: >-
+  Sets up the Python interpreter named in scripts/ci/versions.env (the single place of the tool versions that are not
+  Python packages). The tool environments themselves are created by scripts/ci_local.sh from the requirements files
+  and the hash locks. Needs the repository checked out first.
+
+runs:
+  using: composite
+  steps:
+    - name: Read the interpreter version
+      id: pins
+      shell: bash
+      run: sed -n 's/^PYTHON_VERSION=/python-version=/p' scripts/ci/versions.env >> "$GITHUB_OUTPUT"
+
+    - name: Setup Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      with:
+        python-version: ${{ steps.pins.outputs.python-version }}
