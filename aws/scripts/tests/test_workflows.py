@@ -43,7 +43,7 @@ MAX_TIMEOUT_MINUTES = 45  # the longest job (Snyk) of the baseline
 
 # SHA-256 over the generated security-scan workflow and everything under .github/security-scan
 # (dependabot.yml is generated too but carries a hand-added directory, so the generator check covers it).
-PINNED_DIGEST = "46738cc621e6ad7d83ffa35233ec5d018f8dbb1cb40fbefdde781fa0a617126c"
+PINNED_DIGEST = "da288c10f7066d434eab04276cdff7d31aeffdc62f3094f13b53c8d57fbbdb94"
 
 FULL_SHA = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 # pip, pip3, pip3.14, pipx, uv pip and uv tool installs (``uv pip install`` matches as ``pip install``). The

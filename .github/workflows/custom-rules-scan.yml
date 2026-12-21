@@ -19,8 +19,8 @@ permissions:
 env:
   PYTHON_VERSION: "3.14"
   RULES_REPOSITORY: nubesegura/nubesegura-checkov-custom-rules
-  RULES_COMMIT: 536d5ab2d2b060035404b1da280e01127147a81a # same commit as security-scan.yml
-  RULES_DISPLAY: 536d5ab
+  RULES_COMMIT: 2540a4f93103cc6dff60400670f33810fd61258d # same commit as security-scan.yml
+  RULES_DISPLAY: 2540a4f
   SCAN_DIRECTORY: aws
   BRANCH_ENVIRONMENTS: develop=dev,main=prod
 

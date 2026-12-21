@@ -127,7 +127,8 @@ job_governance() {
   expected="${REPO_NAME:-$REPOSITORY_NAME}"
 
   log "[governance] No sensitive files in the index"
-  forbidden="$(git ls-files | grep -vE '(^|/)\.env\.example$' |
+  # scripts/ci/versions.env holds only tool versions; load_versions rejects any line that is not KEY=value.
+  forbidden="$(git ls-files | grep -vE '(^|/)\.env\.example$|^scripts/ci/versions\.env$' |
     grep -E '(\.env|secrets\.yml|\.pem|\.key|\.pfx|\.p12)$|(^|/)(\.env\.[^/]+|id_rsa[^/]*)$' || true)"
   [ -z "$forbidden" ] || fail "Sensitive files found in repository index: $forbidden"
   echo "No sensitive secrets files found."

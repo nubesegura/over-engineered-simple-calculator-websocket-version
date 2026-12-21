@@ -2,5 +2,4 @@
 manifest_exclusions:
 - aws/scripts/locks/requirements-cfn.txt
 - aws/scripts/locks/requirements-sam.txt
-- aws/scripts/locks/requirements-checkov.txt
 dependabot_known_limitations: []
