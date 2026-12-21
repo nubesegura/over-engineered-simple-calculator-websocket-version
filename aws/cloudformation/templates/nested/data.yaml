@@ -52,11 +52,6 @@ Conditions:
 Resources:
   CalculationsTable:
     Type: AWS::DynamoDB::Table
-    Metadata:
-      checkov:
-        skip:
-          - id: CKV_AWS_28
-            comment: DDB-CKV28-SKIPS - point-in-time recovery is off in dev by design (data is test data); it is required in prod through TablePointInTimeRecovery
     DeletionPolicy: Delete
     UpdateReplacePolicy: Delete
     Properties:
@@ -86,11 +81,6 @@ Resources:
 
   IdempotencyTable:
     Type: AWS::DynamoDB::Table
-    Metadata:
-      checkov:
-        skip:
-          - id: CKV_AWS_28
-            comment: DDB-CKV28-SKIPS - records expire after 24 hours, so point-in-time recovery has nothing to restore
     DeletionPolicy: Delete
     UpdateReplacePolicy: Delete
     Properties:

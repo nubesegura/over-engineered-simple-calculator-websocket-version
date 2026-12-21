@@ -80,7 +80,12 @@
         "sns-useast2-oecalc-ws-alerts-dev"
       ],
       "alarms": [
-        "alrm-useast2-oecalc-ws-*-dev"
+        "alrm-useast2-oecalc-ws-calculate-errors-dev",
+        "alrm-useast2-oecalc-ws-authorizer-errors-dev",
+        "alrm-useast2-oecalc-ws-handler-errors-dev",
+        "alrm-useast2-oecalc-ws-ops-publisher-errors-dev",
+        "alrm-useast2-oecalc-ws-throttles-dev",
+        "alrm-useast2-oecalc-ws-ops-publisher-dlq-dev"
       ],
       "kmsAliases": [
         "alias/kms-useast2-oecalc-ws-dev"
@@ -139,7 +144,12 @@
         "sns-useast2-oecalc-ws-alerts-prod"
       ],
       "alarms": [
-        "alrm-useast2-oecalc-ws-*-prod"
+        "alrm-useast2-oecalc-ws-calculate-errors-prod",
+        "alrm-useast2-oecalc-ws-authorizer-errors-prod",
+        "alrm-useast2-oecalc-ws-handler-errors-prod",
+        "alrm-useast2-oecalc-ws-ops-publisher-errors-prod",
+        "alrm-useast2-oecalc-ws-throttles-prod",
+        "alrm-useast2-oecalc-ws-ops-publisher-dlq-prod"
       ],
       "kmsAliases": [
         "alias/kms-useast2-oecalc-ws-prod"

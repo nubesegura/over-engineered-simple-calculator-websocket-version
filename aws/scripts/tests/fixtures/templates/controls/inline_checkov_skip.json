@@ -1,20 +1,19 @@
 {
-  "description": "The table skip on the queue",
+  "description": "An inline Checkov exception",
   "patches": {
     "data": [
       {
         "op": "set",
         "path": [
           "Resources",
-          "OpsPublisherDlq",
+          "IdempotencyTable",
           "Metadata"
         ],
         "value": {
           "checkov": {
             "skip": [
               {
-                "id": "CKV_AWS_28",
-                "comment": "not for queues"
+                "id": "CKV_AWS_28"
               }
             ]
           }

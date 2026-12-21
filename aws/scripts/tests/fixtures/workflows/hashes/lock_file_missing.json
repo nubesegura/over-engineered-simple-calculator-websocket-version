@@ -3,7 +3,7 @@
   "edits": [
     {
       "op": "delete",
-      "file": "aws/scripts/locks/requirements-checkov.txt"
+      "file": "aws/scripts/locks/requirements-sam.txt"
     }
   ]
 }

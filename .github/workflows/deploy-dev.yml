@@ -1,7 +1,6 @@
 name: Deploy DEV
 
 # Gitflow: every push to develop deploys dev (only when the repository variable DEPLOY_ON_PUSH is 'true'; a manual run from develop always runs the checks and deploys, whatever RUN_CI_ON_GITHUB holds).
-# checkov:skip=CKV_GHA_7: the dispatch input (mode) is intentional and only chooses the run mode; deviation GHA-DISPATCH-INPUTS, review by 2027-03-31
 on:
   push:
     branches:
