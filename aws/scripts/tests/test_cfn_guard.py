@@ -15,7 +15,6 @@ FIXTURES = Path(__file__).parent / "fixtures" / "changesets"
 STACK = "root-stack"
 ROOT = "root-cs"
 SUBSCRIPTION_NOTICE = "alert subscription will be replaced: the owner must confirm the new subscription"
-TEMPORARY_NOTICE = "temporary allow-list entry matched: remove it after the next dev deploy"
 
 
 def client_error(code: str) -> ClientError:
@@ -234,17 +233,6 @@ class TestAllowlistFile:
         ]
         assert [(e.scope, e.type, e.pattern.pattern, e.notice) for e in rules.replacements] == [
             ("OpsStack", "AWS::SNS::Subscription", "^AlertsEmailSubscription$", SUBSCRIPTION_NOTICE),
-            ("ApiStack", "AWS::AppSync::DataSource", "^CalculateDataSource$", TEMPORARY_NOTICE),
-            ("ApiStack", "AWS::AppSync::DataSource", "^CalculationsDataSource$", TEMPORARY_NOTICE),
-            ("ApiStack", "AWS::AppSync::Resolver", "^CalculateResolver$", TEMPORARY_NOTICE),
-            ("ApiStack", "AWS::AppSync::Resolver", "^HistoryResolver$", TEMPORARY_NOTICE),
-            ("ApiStack", "AWS::Logs::LogGroup", "^GraphQlLogGroup$", TEMPORARY_NOTICE),
-            (
-                "ApiStack",
-                "AWS::Lambda::EventSourceMapping",
-                "^OpsPublisherFunctionCalculationsStream$",
-                TEMPORARY_NOTICE,
-            ),
         ]
 
     @pytest.mark.parametrize(
