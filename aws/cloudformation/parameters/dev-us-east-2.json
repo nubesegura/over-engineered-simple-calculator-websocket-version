@@ -16,7 +16,7 @@
     "WsThrottlingBurstLimit": "20",
     "ConnectThrottlingRateLimit": "2",
     "ConnectThrottlingBurstLimit": "5",
-    "AcceptQueryToken": "false",
+    "AcceptQueryToken": "true",
     "EnableWsCustomDomain": "true"
   },
   "Tags": {

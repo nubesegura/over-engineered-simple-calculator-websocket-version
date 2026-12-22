@@ -15,6 +15,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "changesets"
 STACK = "root-stack"
 ROOT = "root-cs"
 SUBSCRIPTION_NOTICE = "alert subscription will be replaced: the owner must confirm the new subscription"
+TEMPORARY_NOTICE = "temporary allow-list entry matched: remove it after the next dev deploy"
 
 
 def client_error(code: str) -> ClientError:
@@ -226,11 +227,25 @@ def test_too_many_pages_refuse() -> None:
 
 
 class TestAllowlistFile:
-    def test_shipped_file_has_the_two_closed_entries(self) -> None:
+    def test_shipped_file_has_exactly_the_closed_entries(self) -> None:
         rules = guard.load_allowlist()
-        assert [(e.scope, e.type) for e in rules.paired_removals] == [("ApiStack", "AWS::Lambda::LayerVersion")]
-        assert [(e.scope, e.type) for e in rules.replacements] == [("OpsStack", "AWS::SNS::Subscription")]
-        assert rules.replacements[0].notice == SUBSCRIPTION_NOTICE
+        assert [(e.scope, e.type, e.pattern.pattern, e.notice) for e in rules.paired_removals] == [
+            ("ApiStack", "AWS::Lambda::LayerVersion", "^CoreLayer[0-9a-f]{10}$", ""),
+        ]
+        assert [(e.scope, e.type, e.pattern.pattern, e.notice) for e in rules.replacements] == [
+            ("OpsStack", "AWS::SNS::Subscription", "^AlertsEmailSubscription$", SUBSCRIPTION_NOTICE),
+            ("ApiStack", "AWS::AppSync::DataSource", "^CalculateDataSource$", TEMPORARY_NOTICE),
+            ("ApiStack", "AWS::AppSync::DataSource", "^CalculationsDataSource$", TEMPORARY_NOTICE),
+            ("ApiStack", "AWS::AppSync::Resolver", "^CalculateResolver$", TEMPORARY_NOTICE),
+            ("ApiStack", "AWS::AppSync::Resolver", "^HistoryResolver$", TEMPORARY_NOTICE),
+            ("ApiStack", "AWS::Logs::LogGroup", "^GraphQlLogGroup$", TEMPORARY_NOTICE),
+            (
+                "ApiStack",
+                "AWS::Lambda::EventSourceMapping",
+                "^OpsPublisherFunctionCalculationsStream$",
+                TEMPORARY_NOTICE,
+            ),
+        ]
 
     @pytest.mark.parametrize(
         "content",
