@@ -1,7 +1,7 @@
 name: AWS CI
 
 # Isolated CI quality gate for the AWS assets (Python backend and CLI, CloudFormation and SAM templates,
-# deploy scripts). It uses no AWS credentials. Pull requests reach it through ci.yml, and the deploy workflows
+# Terraform path, deploy scripts). It uses no AWS credentials. Pull requests reach it through ci.yml, and the deploy workflows
 # reach it through ci.yml too (workflow_call); it has no push trigger of its own.
 # Every job only sets up Python and calls `bash scripts/ci_local.sh <job>`; the commands live in that script, which the
 # local run uses too. Tool versions are pinned in scripts/ci/versions.env. The organization rules scan of the
@@ -53,6 +53,25 @@ jobs:
 
       - name: CloudFormation checks
         run: bash scripts/ci_local.sh cloudformation
+
+  terraform:
+    name: AWS Terraform (format, block pins, validate, mocked tests)
+    if: vars.RUN_CI_ON_GITHUB != 'false' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup tools
+        uses: ./.github/actions/setup-iac
+        with:
+          terraform: "true"
+
+      - name: Terraform checks
+        run: bash scripts/ci_local.sh terraform
 
   scripts:
     name: AWS scripts and template tests (ruff, mypy, pytest)

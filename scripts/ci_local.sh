@@ -4,7 +4,7 @@
 # deploy and destroy workflows, azure-ci.yml, custom-rules-scan.yml and the generated security-scan.yml are not here.
 #
 # Usage: bash scripts/ci_local.sh [job ...]
-#   jobs (same names as the workflow jobs): governance actionlint docs python cloudformation scripts
+#   jobs (same names as the workflow jobs): governance actionlint docs python cloudformation terraform scripts
 #   no argument runs every job; every job runs even when an earlier one fails, a table closes the run and the exit
 #   code is not zero when any job failed. Run it from anywhere: it changes to the repository root.
 # Environment variables (all optional):
@@ -13,17 +13,19 @@
 #   REPO_NAME    GitHub repository name for the repo-name check (default: REPOSITORY_NAME of versions.env)
 # Tool versions: scripts/ci/versions.env (not Python packages) and the requirements files and locks. Every tool
 # environment is created here from those files (the locks with --require-hashes), never assumed to exist.
-# Needs: Python at the pinned version, git, curl, jq, node; network for the installs; shellcheck is optional.
+# Needs: Python at the pinned version, git, curl, jq, node; network for the installs; shellcheck is optional. The
+# terraform job needs terraform and terragrunt on PATH (CI installs the pinned versions).
 # No AWS credentials are used: they are removed from the environment of the jobs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-ALL_JOBS=(governance actionlint docs python cloudformation scripts)
+ALL_JOBS=(governance actionlint docs python cloudformation terraform scripts)
 ENV_DIR="${CI_ENV_DIR:-$ROOT/.venv/ci}"
 RUN_DIR=""
 TEMPLATES=aws/cloudformation/templates
+TF_DIR=aws/terraform
 
 log() { printf '\n==> %s\n' "$*"; }
 fail() {
@@ -42,6 +44,8 @@ load_versions() {
   : "${PYTHON_VERSION:?missing in scripts/ci/versions.env}"
   : "${ACTIONLINT_VERSION:?missing in scripts/ci/versions.env}"
   : "${ACTIONLINT_SHA256:?missing in scripts/ci/versions.env}"
+  : "${TERRAFORM_VERSION:?missing in scripts/ci/versions.env}"
+  : "${TERRAGRUNT_VERSION:?missing in scripts/ci/versions.env}"
   : "${REPOSITORY_NAME:?missing in scripts/ci/versions.env}"
 }
 
@@ -160,6 +164,13 @@ job_governance() {
   done
   echo "Parameter files carry the mandatory tags; repo-name = $expected"
 
+  log "[governance] The Terraform tags equal the dev parameter file"
+  for key in team-owner project-name app-name repo-name; do
+    grep -qE "^ +\"$key\" += \"$(jq -r --arg key "$key" '.Tags[$key]' aws/cloudformation/parameters/dev-us-east-2.json)\"$" \
+      "$TF_DIR/environments/root.hcl" || fail "$TF_DIR/environments/root.hcl: tag '$key' differs from the dev parameter file"
+  done
+  echo "root.hcl carries the tags of the dev parameter file."
+
   log "[governance] Dependabot directories exist"
   # Every directory listed in .github/dependabot.yml (directory: or directories:, globs included) must exist,
   # otherwise Dependabot silently skips it.
@@ -266,6 +277,48 @@ job_cloudformation() {
   # negative test.
   log "[cloudformation] No identifiers"
   bash scripts/ci/no_identifiers.sh
+}
+
+# Offline checks of the Terraform path. init downloads the pinned blocks and the provider; nothing reaches AWS.
+job_terraform() {
+  command -v terraform > /dev/null 2>&1 || fail "terraform not found (CI pins $TERRAFORM_VERSION)"
+  command -v terragrunt > /dev/null 2>&1 || fail "terragrunt not found (CI pins $TERRAGRUNT_VERSION)"
+  printf 'terraform: %s (CI pins %s)\n' "$(terraform version | head -n 1)" "$TERRAFORM_VERSION"
+  printf 'terragrunt: %s (CI pins %s)\n' "$(terragrunt --version | head -n 1)" "$TERRAGRUNT_VERSION"
+
+  log "[terraform] Format"
+  terraform fmt -check -recursive "$TF_DIR"
+  (cd "$TF_DIR/environments" && timeout 300 terragrunt hcl fmt --check)
+
+  log "[terraform] Block sources pinned by tag and recorded commit"
+  timeout 300 "$(find_python)" aws/scripts/block_pins.py
+
+  log "[terraform] Outputs, inputs and required variables of the units match their components"
+  timeout 300 "$(find_python)" aws/scripts/tf_wiring.py
+
+  log "[terraform] An empty state bucket name stops the run"
+  (
+    cd "$TF_DIR/environments/dev/security"
+    if TG_STATE_BUCKET="" timeout 300 terragrunt render > "$RUN_DIR/render.log" 2>&1; then
+      fail "the configuration was accepted without a state bucket name"
+    fi
+    grep -q 'TG_STATE_BUCKET is empty' "$RUN_DIR/render.log" || fail "unexpected error without a state bucket name"
+    TG_STATE_BUCKET=placeholder-state timeout 300 terragrunt render > /dev/null
+  )
+
+  local component name work
+  for component in "$TF_DIR"/components/*/; do
+    name="$(basename "$component")"
+    work="$RUN_DIR/terraform/$name"
+    mkdir -p "$work"
+    # A clean copy, with the provider lock of the dev unit: the working tree stays untouched.
+    tar -C "$component" --exclude=.terraform --exclude=.terraform.lock.hcl -cf - . | tar -C "$work" -xf -
+    cp "$TF_DIR/environments/dev/$name/.terraform.lock.hcl" "$work/"
+    log "[terraform] $name: init (no backend), validate, mocked tests"
+    timeout 600 terraform -chdir="$work" init -backend=false -input=false -lockfile=readonly
+    timeout 300 terraform -chdir="$work" validate
+    timeout 600 terraform -chdir="$work" test
+  done
 }
 
 job_scripts() {

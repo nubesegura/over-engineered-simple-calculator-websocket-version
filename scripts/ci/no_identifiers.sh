@@ -4,7 +4,7 @@
 # Run from the repository root; no network, no AWS.
 #
 # Areas (all text files, binaries skipped, no extension filter): aws/cloudformation (templates, parameter
-# files, samconfig.toml), .github/workflows, docs, README.md, aws/src, aws/scripts, cli, scripts,
+# files, samconfig.toml), aws/terraform, .github/workflows, docs, README.md, aws/src, aws/scripts, cli, scripts,
 # .github/actions and .github/security-scan. Tool directories that are not versioned are never read.
 #   id12  a 12-digit number not glued to digits or hex letters. Hex letters are not a boundary because
 #         hashes hold long digit runs; a letter glued to the id (`acct123456789012`) is still caught
@@ -22,7 +22,7 @@
 set -euo pipefail
 
 areas=(
-  aws/cloudformation .github/workflows docs
+  aws/cloudformation aws/terraform .github/workflows docs
   README.md aws/src aws/scripts cli scripts .github/actions .github/security-scan
 )
 
@@ -31,7 +31,7 @@ areas=(
 hits() {
   local allow=$1 out rc=0
   shift
-  out=$(grep -rnI --exclude-dir=.terraform --exclude-dir=__pycache__ --exclude-dir=.pytest_cache \
+  out=$(grep -rnI --exclude-dir=.terraform --exclude-dir=.terragrunt-cache --exclude-dir=__pycache__ --exclude-dir=.pytest_cache \
     --exclude-dir=.venv --exclude-dir=node_modules --exclude-dir=.mypy_cache --exclude-dir=.ruff_cache \
     --exclude-dir=.aws-sam --exclude-dir='*.egg-info' "$@" 2>&1) || rc=$?
   if [ "$rc" -gt 1 ]; then echo "$out"; exit 2; fi
@@ -81,6 +81,7 @@ negative_test() {
   # shellcheck disable=SC2016 # the plants are literal template lines, nothing to expand
   local -a plants=(
     'aws/cloudformation/templates/x.yaml|Value: 210987654321'
+    'aws/terraform/environments/dev/env.hcl|account = "210987654321"'
     'aws/cloudformation/parameters/x.json|{"Account": "210987654321"}'
     'aws/cloudformation/samconfig.toml|account = "210987654321"'
     '.github/workflows/x.yml|run: echo 210987654321'
@@ -123,6 +124,8 @@ negative_test() {
     > "$probe/case/aws/cloudformation/ok.yaml"
   printf '%s\n' '"zh:2f07ab356718267299e10b6072472ded29d82753883027bf43bcd687ac72feb2",' > "$probe/case/docs/hash.txt"
   printf '%s\n' 'X=210987654321' > "$probe/case/scripts/ci/no_identifiers.sh"
+  mkdir -p "$probe/case/aws/terraform/.terragrunt-cache"
+  printf '%s\n' 'X=210987654321' > "$probe/case/aws/terraform/.terragrunt-cache/backend.tf"
   mkdir -p "$probe/case/scripts/e2e/tests"
   printf '%s\n' 'tx = "3f0c1a2b-0000-4000-8000-000000000001"' \
     > "$probe/case/scripts/e2e/tests/test_three_consoles_offline.py"
