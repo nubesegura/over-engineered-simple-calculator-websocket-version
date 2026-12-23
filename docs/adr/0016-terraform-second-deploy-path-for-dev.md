@@ -1,8 +1,10 @@
 # ADR 0016: Terraform and Terragrunt as a second deploy path for dev
 
-Status: accepted, 2026-12-23. Not built yet. For `dev` with Terraform it replaces the "SAM is the only IaC tool" part of
+Status: accepted, 2026-12-23. For `dev` with Terraform it replaces the "SAM is the only IaC tool" part of
 [ADR 0002](0002-sam-with-native-appsync-resources.md). CloudFormation stays the default, the only path of `prod` and the way back of
 `dev`. Number 0015 stays reserved for the per-user live channel.
+
+Update 2026-12-23: the Terraform code is written and merged; `dev` still runs on CloudFormation. The decision is unchanged.
 
 ## Context
 The same application must be deployable with CloudFormation and with Terraform to compare both. The container version of the family
