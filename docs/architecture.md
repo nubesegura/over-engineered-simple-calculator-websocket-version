@@ -96,7 +96,7 @@ outputs `UserPoolId` and `UserPoolClientId` exist in both modes and return the e
 
 ## Delta 2026-12-23: Terraform + Terragrunt units for dev
 
-This design is approved and not built yet: `dev` runs on CloudFormation today. It adds a second deploy path for `dev`, selected with `IAC_TOOL=terraform`; `prod` stays on
+Update 2026-12-23: the Terraform code of this design is written and merged; `dev` still runs on CloudFormation. The design adds a second deploy path for `dev`, selected with `IAC_TOOL=terraform`; `prod` stays on
 CloudFormation. Every value comes from `aws/cloudformation/templates/nested/*.yaml` and `parameters/dev-us-east-2.json`, not from the
 inventory table above, which describes an earlier template. The decision is in
 [ADR 0016](adr/0016-terraform-second-deploy-path-for-dev.md). Both paths use the same names, so they never exist

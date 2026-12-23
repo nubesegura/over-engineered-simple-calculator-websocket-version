@@ -42,5 +42,5 @@ Exit codes: 0 success, 1 technical error, 2 business error. `--verbose` shows re
 
 ## Documentation
 
-[docs/functional.md](docs/functional.md), [docs/technical.md](docs/technical.md), [docs/architecture.md](docs/architecture.md) and the
-decisions in [docs/adr/](docs/adr/).
+[docs/functional.md](docs/functional.md), [docs/technical.md](docs/technical.md), [docs/architecture.md](docs/architecture.md),
+[docs/iac-resource-mapping.md](docs/iac-resource-mapping.md) (Terraform and CloudFormation) and the decisions in [docs/adr/](docs/adr/).
