@@ -2,7 +2,8 @@
 
 Two searches, so that an untagged resource cannot escape: (1) every resource carrying the ``repo-name`` tag of this
 repository; (2) the names of ``mustNotExist.dev`` in ``stacks.json`` (design 7.2). A KMS key that is
-``PendingDeletion`` is labelled and not counted (the dev window keeps it for 7 days). Output names the kind of each
+``PendingDeletion`` is labelled and not counted (the dev window keeps it for 7 days), and so is the disabled or
+missing stream of a deleted table (DynamoDB keeps it in the tag index up to 24 hours). Output names the kind of each
 leftover (the static name from the registry, or ``service:type`` for a tag hit), never an ARN or an account id.
 ``IAC_TOOL`` is not read. ``--retries`` repeats the search while something is left, because a delete can reach the tag
 index late. Usage: ``python aws/scripts/post_destroy_check.py [--retries N] [--wait SECONDS]``.
@@ -58,6 +59,7 @@ class CheckClients:
     iam: Any
     logs: Any
     dynamodb: Any
+    dynamodbstreams: Any
     sqs: Any
     sns: Any
     cloudwatch: Any
@@ -87,6 +89,7 @@ def build_clients(region: str) -> CheckClients:
         iam=aws_client("iam", region),
         logs=aws_client("logs", region),
         dynamodb=aws_client("dynamodb", region),
+        dynamodbstreams=aws_client("dynamodbstreams", region),
         sqs=aws_client("sqs", region),
         sns=aws_client("sns", region),
         cloudwatch=aws_client("cloudwatch", region),
@@ -140,7 +143,7 @@ def _arn_kind(arn: str) -> str:
 
 
 def check_tagged(clients: CheckClients, repository: str, findings: Findings, masker: Masker) -> None:
-    """Every resource tagged with this repository; a key pending deletion is labelled, not counted."""
+    """Every tagged resource; a key pending deletion and a stream of a deleted table are labelled, not counted."""
     arns = [
         str(item["ResourceARN"])
         for item in _pages(
@@ -156,8 +159,12 @@ def check_tagged(clients: CheckClients, repository: str, findings: Findings, mas
         masker.mask(arn)
         if _arn_kind(arn) == "kms:key" and _key_state(clients.kms, arn) == PENDING_DELETION:
             findings.labels.append("kms:key: pending deletion (not counted)")
+            continue
+        table = _stream_table(arn)
+        if table and _is_dead_stream(clients, arn, table):
+            findings.labels.append("dynamodb:stream: of a deleted table (not counted)")
         else:
-            findings.leftovers.append(f"tagged {_arn_kind(arn)}")
+            findings.leftovers.append(f"tagged {'dynamodb:stream' if table else _arn_kind(arn)}")
 
 
 def _key_state(kms: Any, arn: str) -> str:
@@ -165,6 +172,26 @@ def _key_state(kms: Any, arn: str) -> str:
         return str(kms.describe_key(KeyId=arn)["KeyMetadata"]["KeyState"])
     except (ClientError, BotoCoreError) as error:
         raise LeftoverCheckError(f"key lookup failed ({aws_error_code(error)})") from None
+
+
+def _stream_table(arn: str) -> str:
+    """The table name of a DynamoDB stream ARN (``table/<name>/stream/<label>``), empty for any other ARN."""
+    if _arn_kind(arn) != "dynamodb:table":
+        return ""
+    parts = arn.split(":", 5)[5].split("/")
+    return parts[1] if len(parts) > 3 and parts[2] == "stream" else ""
+
+
+def _is_dead_stream(clients: CheckClients, arn: str, table: str) -> bool:
+    """``True`` only when the table is gone and its stream is disabled or not found."""
+    if _exists("table lookup", partial(clients.dynamodb.describe_table, TableName=table)):
+        return False
+    status: list[str] = []
+
+    def describe() -> None:
+        status.append(str(clients.dynamodbstreams.describe_stream(StreamArn=arn)["StreamDescription"]["StreamStatus"]))
+
+    return not _exists("stream lookup", describe) or status == ["DISABLED"]
 
 
 def _matching(names: Sequence[str], found: Sequence[str]) -> list[str]:
