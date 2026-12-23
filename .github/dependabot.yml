@@ -31,6 +31,26 @@ updates:
         patterns:
           - '*'
 
+  # Provider of the Terraform components; the block tags are recorded by hand in aws/terraform/block-pins.txt.
+  - package-ecosystem: terraform
+    directories:
+      - /aws/terraform/components/data
+      - /aws/terraform/components/functions
+      - /aws/terraform/components/ops
+      - /aws/terraform/components/security
+      - /aws/terraform/environments/dev/data
+      - /aws/terraform/environments/dev/functions
+      - /aws/terraform/environments/dev/ops
+      - /aws/terraform/environments/dev/security
+    patterns:
+      - '*'
+    multi-ecosystem-group: weekly
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
   - package-ecosystem: github-actions
     directories:
       - /

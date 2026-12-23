@@ -2,7 +2,14 @@ name: Set up the CI tool chain
 description: >-
   Sets up the Python interpreter named in scripts/ci/versions.env (the single place of the tool versions that are not
   Python packages). The tool environments themselves are created by scripts/ci_local.sh from the requirements files
-  and the hash locks. Needs the repository checked out first.
+  and the hash locks. With terraform "true" it also installs the pinned Terraform and Terragrunt. Needs the repository
+  checked out first.
+
+inputs:
+  terraform:
+    description: '"true" installs Terraform and Terragrunt at the versions of scripts/ci/versions.env'
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -10,9 +17,36 @@ runs:
     - name: Read the interpreter version
       id: pins
       shell: bash
-      run: sed -n 's/^PYTHON_VERSION=/python-version=/p' scripts/ci/versions.env >> "$GITHUB_OUTPUT"
+      run: |
+        set -euo pipefail
+        sed -n -e 's/^PYTHON_VERSION=/python-version=/p' -e 's/^TERRAFORM_VERSION=/terraform-version=/p' \
+          -e 's/^TERRAGRUNT_VERSION=/terragrunt-version=/p' -e 's/^TERRAGRUNT_SHA256=/terragrunt-sha256=/p' \
+          scripts/ci/versions.env >> "$GITHUB_OUTPUT"
 
     - name: Setup Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
       with:
         python-version: ${{ steps.pins.outputs.python-version }}
+
+    - name: Setup Terraform
+      if: inputs.terraform == 'true'
+      uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      with:
+        terraform_version: ${{ steps.pins.outputs.terraform-version }}
+        terraform_wrapper: false
+
+    - name: Install Terragrunt
+      if: inputs.terraform == 'true'
+      shell: bash
+      env:
+        TG_VERSION: ${{ steps.pins.outputs.terragrunt-version }}
+        TG_SHA256: ${{ steps.pins.outputs.terragrunt-sha256 }}
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        curl -fsSLo terragrunt_linux_amd64 \
+          "https://github.com/gruntwork-io/terragrunt/releases/download/v${TG_VERSION}/terragrunt_linux_amd64"
+        echo "$TG_SHA256  terragrunt_linux_amd64" | sha256sum -c -
+        mkdir -p "$HOME/.local/bin"
+        install -m 0755 terragrunt_linux_amd64 "$HOME/.local/bin/terragrunt"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
