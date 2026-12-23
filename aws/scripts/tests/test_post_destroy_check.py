@@ -19,6 +19,7 @@ CERT_ARN = f"arn:aws:acm:us-east-2:{ACCOUNT}:certificate/00000000-0000-0000-0000
 HOST = "wss.example.invalid"
 KEY_ARN = f"arn:aws:kms:us-east-2:{ACCOUNT}:key/00000000-0000-0000-0000-0000000000aa"
 TABLE_ARN = f"arn:aws:dynamodb:us-east-2:{ACCOUNT}:table/example-table"
+STREAM_ARN = f"{TABLE_ARN}/stream/2026-01-01T00:00:00.000"
 REGISTRY = load_registry()
 NAMES = REGISTRY["mustNotExist"]["dev"]
 ENVIRON = {"ROLE_ARN": ROLE_ARN, "AWS_ACCOUNT_ID": ACCOUNT, "IAC_TOOL": "other"}
@@ -34,6 +35,7 @@ class World:
 
     tagged: list[str] = field(default_factory=list)
     key_state: str = "PendingDeletion"
+    stream_status: str = "DISABLED"  # "" means the stream is not found
     stacks: set[str] = field(default_factory=set)
     functions: set[str] = field(default_factory=set)
     layers: set[str] = field(default_factory=set)
@@ -106,6 +108,13 @@ class World:
             raise not_found()
         return {}
 
+    def describe_stream(self, StreamArn: str) -> dict[str, Any]:
+        self._maybe_fail("describe_stream")
+        assert StreamArn == STREAM_ARN
+        if not self.stream_status:
+            raise not_found()
+        return {"StreamDescription": {"StreamStatus": self.stream_status}}
+
     def get_queue_url(self, QueueName: str) -> dict[str, Any]:
         self._maybe_fail("get_queue_url")
         if QueueName not in self.queues:
@@ -165,6 +174,7 @@ class World:
             iam=self,
             logs=self,
             dynamodb=self,
+            dynamodbstreams=self,
             sqs=self,
             sns=self,
             cloudwatch=self,
@@ -210,6 +220,37 @@ def test_tagged_resource_fails_with_service_and_type_only() -> None:
     assert code == 1
     assert "leftover: tagged dynamodb:table" in text
     assert "example-table" not in printed(text)
+
+
+@pytest.mark.parametrize("status", ["DISABLED", ""])
+def test_stream_of_a_deleted_table_is_labelled_not_counted(status: str) -> None:
+    code, text = run(World(tagged=[STREAM_ARN], stream_status=status))
+    assert code == 0
+    assert "label: dynamodb:stream: of a deleted table (not counted)" in text
+
+
+@pytest.mark.parametrize(
+    ("tables", "status"), [({"example-table"}, "DISABLED"), (set(), "ENABLED"), (set(), "DISABLING")]
+)
+def test_stream_still_in_use_is_a_leftover(tables: set[str], status: str) -> None:
+    code, text = run(World(tagged=[STREAM_ARN], tables=tables, stream_status=status))
+    assert code == 1
+    assert "leftover: tagged dynamodb:stream" in text
+
+
+@pytest.mark.parametrize("suffix", ["index/i", "backup/b"])
+def test_other_children_of_a_missing_table_are_leftovers(suffix: str) -> None:
+    code, _ = run(World(tagged=[f"{TABLE_ARN}/{suffix}"]))
+    assert code == 1
+
+
+@pytest.mark.parametrize(
+    ("operation", "check"), [("describe_table", "table lookup"), ("describe_stream", "stream lookup")]
+)
+def test_a_denied_stream_check_fails_closed(operation: str, check: str) -> None:
+    code, text = run(World(tagged=[STREAM_ARN], fail_on=operation))
+    assert code == 1
+    assert f"{check} failed (AccessDenied)" in text
 
 
 def test_tag_search_follows_pagination() -> None:
