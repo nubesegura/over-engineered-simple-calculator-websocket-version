@@ -477,3 +477,16 @@ def test_the_module_sets_the_websockets_logger_to_warning_itself(
     runpy.run_path(smoke.__file__)
 
     assert logger.level == logging.WARNING
+
+
+def test_an_outputs_file_of_another_stage_is_refused_before_the_secret(tmp_path: Path) -> None:
+    path = tmp_path / "outputs.json"
+    path.write_text('{"WebSocketUrl": "wss://socket.example.invalid/prod"}')
+    cognito = FakeCognito()
+    with pytest.raises(SystemExit, match="not of a dev stage"):
+        smoke.main(
+            args()[:-2] + ["--outputs-file", str(path)],
+            session=FakeSession(cognito),
+            connector=FakeServer().connect,
+        )
+    assert cognito.calls == []

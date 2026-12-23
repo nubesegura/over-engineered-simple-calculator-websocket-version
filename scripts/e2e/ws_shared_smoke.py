@@ -38,6 +38,7 @@ from urllib.parse import quote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import e2e_env
+from auth_e2e_aws import load_outputs_file
 from custom_url import split_custom_ws_url
 
 DEFAULT_USER = "test-user-1@example.com"
@@ -207,6 +208,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--stack",
         help="stack to read the WebSocketUrl output from (default: the environment stack)",
     )
+    parser.add_argument(
+        "--outputs-file",
+        type=Path,
+        help="outputs of the Terraform path, read instead of the stack outputs",
+    )
     urls = parser.add_mutually_exclusive_group()
     urls.add_argument(
         "--ws-url", help="wss URL of the stage (default: the WebSocketUrl output of the stack)"
@@ -244,6 +250,7 @@ def refuse_unless_dev(args: argparse.Namespace) -> None:
     allowed = (
         args.env == "dev"
         and args.stack in (None, e2e_env.stack_name("dev"))
+        and not (args.stack and args.outputs_file)
         and args.profile in (None, e2e_env.profile_name("dev"))
         and (args.ws_url is None or stage_of(args.ws_url) == "dev")
     )
@@ -283,13 +290,27 @@ def _aws_code(error: Exception) -> str:
 
 def run(args: argparse.Namespace, session: Any, connector: Connector) -> dict[str, list[str]]:
     stack = args.stack or e2e_env.stack_name(args.env)
+    if args.outputs_file:
+        # Only a file of the dev stage is accepted, before any of its URLs receives a token.
+        values = load_outputs_file(args.outputs_file)
+        if stage_of(values.get("WebSocketUrl", "")) != "dev":
+            raise SystemExit("refused: the outputs file is not of a dev stage")
+
+        def output(key: str) -> str:
+            if key not in values:
+                raise SystemExit(f"error: the outputs file has no {key} value")
+            return values[key]
+
+    else:
+
+        def output(key: str) -> str:
+            return stack_output(session, stack, key)
+
     if args.use_custom_url:
         # The allow-list already pinned the dev stack and profile; the URL comes only from that stack's output and
         # is validated (shared strict parser) before the secret is read or any token is issued.
         try:
-            host, _ = split_custom_ws_url(
-                stack_output(session, stack, CUSTOM_URL_OUTPUT), allow_path=False
-            )
+            host, _ = split_custom_ws_url(output(CUSTOM_URL_OUTPUT), allow_path=False)
         except ValueError:
             raise SystemExit(
                 "refused: the WebSocketCustomUrl output is not a custom wss://wss.<domain> URL"
@@ -298,7 +319,9 @@ def run(args: argparse.Namespace, session: Any, connector: Connector) -> dict[st
             f"wss://{host}"  # rebuilt from the validated host: nothing else of the output is used
         )
     else:
-        ws_url = args.ws_url or stack_websocket_url(session, stack)
+        ws_url = args.ws_url or (
+            output("WebSocketUrl") if args.outputs_file else stack_websocket_url(session, stack)
+        )
         if stage_of(ws_url) != "dev":
             raise SystemExit("refused: the WebSocket URL is not a dev stage")
     secret = session.client("secretsmanager").get_secret_value(SecretId=args.secret_id)[

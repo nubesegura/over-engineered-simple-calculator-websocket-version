@@ -1,0 +1,11 @@
+{
+  "description": "The destroy workflow accepts any selector",
+  "edits": [
+    {
+      "op": "replace",
+      "file": ".github/workflows/destroy-dev.yml",
+      "old": "cloudformation | terraform) ;;",
+      "new": "*) ;;"
+    }
+  ]
+}

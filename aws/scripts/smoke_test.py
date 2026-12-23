@@ -7,8 +7,8 @@ identity source, so API Gateway itself answers 401 to a client that offers no `S
 because the first handshake right after a deploy can fail; any HTTP answer other than 401 or 403 fails at once.
 The URL is an identifier: it is masked before use and never printed.
 
-Usage: ``python aws/scripts/smoke_test.py [--url-variable WEBSOCKET_URL] [--prod]`` (the URL is read from that
-variable).
+Usage: ``python aws/scripts/smoke_test.py [--url-variable WEBSOCKET_URL | --outputs-file PATH] [--prod]`` (the URL is
+read from that variable, or from the client map of the Terraform path, which must hold every client value).
 """
 
 from __future__ import annotations
@@ -25,12 +25,22 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from iac_common import ScriptError
+from iac_common import ScriptError, read_outputs_file
 from mask import Masker
 
 REFUSED_STATUSES = frozenset({401, 403})
 PROD_STATUSES = frozenset({401})
 DEFAULT_TRIES = 6
+# Names that the client map of the Terraform path must hold, as the root stack outputs of CloudFormation.
+CLIENT_OUTPUTS = (
+    "Region",
+    "UserPoolId",
+    "UserPoolClientId",
+    "GraphQlUrl",
+    "WebSocketUrl",
+    "EventsHttpDomain",
+    "EventsRealtimeDomain",
+)
 DEFAULT_INTERVAL_SECONDS = 10.0
 REQUEST_TIMEOUT_SECONDS = 10
 SCHEME = "wss://"
@@ -125,6 +135,7 @@ def main(
     """Entry point. Returns the exit code: 0 passed, 1 failed."""
     parser = argparse.ArgumentParser(description="Smoke test of the WebSocket API")
     parser.add_argument("--url-variable", default="WEBSOCKET_URL", help="variable that holds the wss:// URL")
+    parser.add_argument("--outputs-file", help="client_config map written by terragrunt output")
     parser.add_argument("--tries", type=int, default=DEFAULT_TRIES)
     parser.add_argument("--interval", type=float, default=DEFAULT_INTERVAL_SECONDS)
     parser.add_argument("--prod", action="store_true", help="expect 401 only (the identity source of prod)")
@@ -133,6 +144,12 @@ def main(
     masker = Masker(environ=environ)
     url = environ.get(args.url_variable, "").strip()
     try:
+        if args.outputs_file:
+            outputs = read_outputs_file(args.outputs_file)
+            missing = [name for name in CLIENT_OUTPUTS if not outputs.get(name)]
+            if missing:
+                raise SmokeTestError(f"the outputs file lacks: {', '.join(missing)}")
+            url = outputs["WebSocketUrl"]
         if not url:
             raise SmokeTestError(f"{args.url_variable} is empty or not set")
         masker.mask(url)

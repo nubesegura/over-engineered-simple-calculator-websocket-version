@@ -3,7 +3,14 @@ from typing import Any
 
 import pytest
 
-from calc_cli.common.config import CalcHome, CliError, Config, config_from_stack, save_config
+from calc_cli.common.config import (
+    CalcHome,
+    CliError,
+    Config,
+    config_from_file,
+    config_from_stack,
+    save_config,
+)
 
 STACK = "stk-useast2-oecalc-ws-dev"
 REQUIRED = {
@@ -103,3 +110,20 @@ def test_the_saved_config_is_private_and_holds_no_token(tmp_path: Any) -> None:
 
     assert home.config_path.stat().st_mode & 0o777 == 0o600
     assert "token" not in home.config_path.read_text().lower()
+
+
+def test_the_outputs_file_gives_the_same_config_as_the_stack(tmp_path: Any) -> None:
+    outputs = {
+        "Region": "us-east-2",
+        "UserPoolId": "us-east-2_Fake12345",
+        "UserPoolClientId": "fakeclient",
+        "GraphQlUrl": "https://graphql.example.invalid",
+        "WebSocketUrl": "wss://socket.example.invalid/dev",
+    }
+    path = tmp_path / "outputs.json"
+    path.write_text(json.dumps(outputs))
+    assert config_from_file(path) == config_from_stack(stack_with(outputs), "stk")
+    del outputs["GraphQlUrl"]
+    path.write_text(json.dumps(outputs))
+    with pytest.raises(CliError, match="lacks outputs: GraphQlUrl"):
+        config_from_file(path)

@@ -4,8 +4,8 @@
     {
       "op": "replace",
       "file": ".github/workflows/deploy.yml",
-      "old": "Unset it to use the default.\"\n            exit 1",
-      "new": "Unset it to use the default.\"\n            exit 0"
+      "old": "terraform is for dev only.\"\n              exit 1",
+      "new": "terraform is for dev only.\"\n              exit 0"
     }
   ]
 }

@@ -673,24 +673,27 @@ def check_deploy_gates(files: Files) -> list[str]:
 
 
 def check_iac_tool_rejection(files: Files) -> list[str]:
-    """IAC_TOOL is refused before checkout without printing it; the destroy workflow never reads it."""
+    """IAC_TOOL is refused before checkout without printing it; terraform is for dev only."""
     deploy_job = jobs(files.workflow("deploy.yml"))["deploy"]
+    destroy_job = jobs(files.workflow("destroy-dev.yml"))["destroy"]
     problems = []
-    if (deploy_job.get("env") or {}).get("IAC_TOOL") != IAC_TOOL_EXPRESSION:
-        problems.append(f"deploy.yml: job env IAC_TOOL is {(deploy_job.get('env') or {}).get('IAC_TOOL')!r}")
     names = step_names(deploy_job)
     if names[:2] != [BRANCH_STEP, IAC_TOOL_STEP]:
         problems.append(
             f"deploy.yml: the first steps must be {BRANCH_STEP!r} and {IAC_TOOL_STEP!r}, before the checkout"
         )
-    step = named_step(deploy_job, IAC_TOOL_STEP) or {}
-    problems += missing_fragments(
-        step.get("run"), ('if [ "$IAC_TOOL" != "cloudformation" ]; then', "exit 1"), "deploy.yml: IAC_TOOL rejection"
-    )
-    if re.search(r"(echo|printf)[^\n]*\$\{?IAC_TOOL", str(step.get("run"))):
-        problems.append("deploy.yml: the IAC_TOOL rejection prints the value")
-    if any("IAC_TOOL" in str(value) for _, value in walk(files.workflow("destroy-dev.yml"))):
-        problems.append("destroy-dev.yml: reads IAC_TOOL")
+    if step_names(destroy_job)[:1] != [IAC_TOOL_STEP]:
+        problems.append(f"destroy-dev.yml: the first step must be {IAC_TOOL_STEP!r}")
+    for name, job, accepted in (
+        ("deploy.yml", deploy_job, 'case "$IAC_TOOL:$TARGET" in cloudformation:* | terraform:dev) ;;'),
+        ("destroy-dev.yml", destroy_job, 'case "$IAC_TOOL" in cloudformation | terraform) ;;'),
+    ):
+        if (job.get("env") or {}).get("IAC_TOOL") != IAC_TOOL_EXPRESSION:
+            problems.append(f"{name}: job env IAC_TOOL is {(job.get('env') or {}).get('IAC_TOOL')!r}")
+        step = named_step(job, IAC_TOOL_STEP) or {}
+        problems += missing_fragments(step.get("run"), (accepted, "exit 1"), f"{name}: IAC_TOOL rejection")
+        if re.search(r"(echo|printf)[^\n]*\$\{?IAC_TOOL", str(step.get("run"))):
+            problems.append(f"{name}: the IAC_TOOL rejection prints the value")
     return problems
 
 
@@ -1084,7 +1087,7 @@ CASES: dict[str, dict[str, tuple[Check, tuple[str, ...]]]] = {
         "rejection_does_not_fail": (check_iac_tool_rejection, ("IAC_TOOL rejection: lacks 'exit 1'",)),
         "rejection_prints_value": (check_iac_tool_rejection, ("prints the value",)),
         "no_default_value": (check_iac_tool_rejection, ("job env IAC_TOOL",)),
-        "destroy_reads_iac_tool": (check_iac_tool_rejection, ("destroy-dev.yml: reads IAC_TOOL",)),
+        "destroy_accepts_any_value": (check_iac_tool_rejection, ("destroy-dev.yml: IAC_TOOL rejection: lacks",)),
     },
     "deploy_branch": {
         "branch_step_renamed": (check_deploy_branch_step, ("the first step must be",)),
@@ -1249,10 +1252,35 @@ def test_every_fixture_has_a_case(fixtures_dir: Path, module: str) -> None:
     assert on_disk == set(CASES[module])
 
 
+@pytest.mark.parametrize(
+    ("name", "job", "action", "writers"),
+    [
+        ("deploy.yml", "deploy", "deploy", ("Deploy (cfn_deploy.py)", "Terraform units")),
+        (
+            "destroy-dev.yml",
+            "destroy",
+            "destroy",
+            ("Plan or destroy (cfn_destroy.py)", "Plan or destroy the units"),
+        ),
+    ],
+)
+def test_the_ownership_check_runs_always_and_before_any_write(
+    files: Files, name: str, job: str, action: str, writers: tuple[str, ...]
+) -> None:
+    body = jobs(files.workflow(name))[job]
+    step = named_step(body, "Ownership check") or {}
+    assert step.get("run") == f"python aws/scripts/ownership.py --action {action}"
+    assert "if" not in step and "continue-on-error" not in step
+    order = step_names(body)
+    assert all(order.index("Ownership check") < order.index(writer) for writer in writers)
+
+
 def test_the_scanned_files_are_the_expected_ones(files: Files) -> None:
     names = {Path(p).name for p in files.workflow_paths()}
     assert names == set(CI_WORKFLOWS + SCAN_WORKFLOWS + DEPLOY_WORKFLOWS)
-    assert files.action_paths() == [f"{ACTIONS_DIR}/front-checks/action.yml", f"{ACTIONS_DIR}/setup-iac/action.yml"]
+    assert files.action_paths() == [
+        f"{ACTIONS_DIR}/{name}/action.yml" for name in ("front-checks", "setup-iac", "tf-units")
+    ]
     assert {Path(p).name for p in _hash_locked_paths(files)} >= {
         "requirements-cfn.txt",
         "requirements-sam.txt",

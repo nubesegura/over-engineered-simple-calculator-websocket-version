@@ -17,16 +17,17 @@ Usage: ``python aws/scripts/check_authorizer_identity.py`` with ``WEBSOCKET_URL`
 
 from __future__ import annotations
 
+import argparse
 import os
 import re
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import urlsplit
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from iac_common import PageLimitError, ScriptError, aws_client, aws_error_code, paginate
+from iac_common import PageLimitError, ScriptError, aws_client, aws_error_code, paginate, read_outputs_file
 from mask import Masker
 
 PROD_IDENTITY_SOURCE = "route.request.header.Sec-WebSocket-Protocol"
@@ -76,12 +77,19 @@ def check_identity_source(client: Any, api_id: str, *, accept_query: str) -> Non
         )
 
 
-def main(*, environ: Mapping[str, str] | None = None, client: Any = None) -> int:
+def main(argv: Sequence[str] | None = None, *, environ: Mapping[str, str] | None = None, client: Any = None) -> int:
     """Entry point. Returns the exit code: 0 matches, 1 mismatch or error."""
+    parser = argparse.ArgumentParser(description="Check of the authorizer identity source")
+    parser.add_argument("--outputs-file", help="client_config map written by terragrunt output")
+    args = parser.parse_args(list(argv or []))
     environ = os.environ if environ is None else environ
     masker = Masker(environ=environ)
     values = {name: environ.get(name, "").strip() for name in REQUIRED_VARIABLES}
     try:
+        if args.outputs_file:
+            outputs = read_outputs_file(args.outputs_file)
+            values["WEBSOCKET_URL"] = outputs.get("WebSocketUrl", "")
+            values["AWS_REGION"] = outputs.get("Region", "")
         missing = [name for name, value in values.items() if not value]
         if missing:
             raise AuthorizerIdentityError(f"{', '.join(missing)} empty or not set")
@@ -98,4 +106,4 @@ def main(*, environ: Mapping[str, str] | None = None, client: Any = None) -> int
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

@@ -25,6 +25,7 @@ import auth_e2e_checks
 import auth_e2e_config
 import auth_e2e_net
 import e2e_redact
+from auth_e2e_aws import MissingOutputs, read_outputs, read_outputs_file
 from auth_e2e_net import Refused
 from custom_url import split_custom_ws_url
 
@@ -686,3 +687,13 @@ def test_custom_url_parser_accepts_only_a_plain_custom_host() -> None:
             split_custom_ws_url(bad)
     with pytest.raises(ValueError):
         split_custom_ws_url("wss://wss.example.org/dev", allow_path=False)
+
+
+def test_the_outputs_file_gives_the_same_values_as_the_stack(tmp_path: Path) -> None:
+    path = tmp_path / "outputs.json"
+    path.write_text(json.dumps(STACK))
+    cloudformation = FakeCloudFormation(STACK)
+    assert read_outputs_file(path) == read_outputs(cloudformation, "stk")
+    path.write_text(json.dumps({key: value for key, value in STACK.items() if key != "GraphQlUrl"}))
+    with pytest.raises(MissingOutputs, match="GraphQlUrl"):
+        read_outputs_file(path)

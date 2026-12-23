@@ -4,14 +4,17 @@ Two searches, so that an untagged resource cannot escape: (1) every resource car
 repository; (2) the names of ``mustNotExist.dev`` in ``stacks.json`` (design 7.2). A KMS key that is
 ``PendingDeletion`` is labelled and not counted (the dev window keeps it for 7 days). Output names the kind of each
 leftover (the static name from the registry, or ``service:type`` for a tag hit), never an ARN or an account id.
-``IAC_TOOL`` is not read. Usage: ``python aws/scripts/post_destroy_check.py``.
+``IAC_TOOL`` is not read. ``--retries`` repeats the search while something is left, because a delete can reach the tag
+index late. Usage: ``python aws/scripts/post_destroy_check.py [--retries N] [--wait SECONDS]``.
 """
 
 from __future__ import annotations
 
+import argparse
 import fnmatch
 import os
 import sys
+import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
@@ -330,9 +333,13 @@ def main(
     environ: Mapping[str, str] | None = None,
     clients: CheckClients | None = None,
     out: TextIO | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> int:
     """Entry point. Returns 0 when nothing is left, 1 with the list otherwise."""
-    del argv
+    parser = argparse.ArgumentParser(description="Leftover check after Destroy DEV")
+    parser.add_argument("--retries", type=int, default=0)
+    parser.add_argument("--wait", type=float, default=60.0)
+    args = parser.parse_args(list(argv or []))
     environ = os.environ if environ is None else environ
     stream = sys.stdout if out is None else out
     masker = Masker(out=stream, environ=environ)
@@ -341,6 +348,11 @@ def main(
         run_clients = clients or build_clients(registry["environments"][ENVIRONMENT]["region"])
         check_destroy_identity(environ, run_clients.sts, masker)
         findings = run_check(run_clients, registry, masker)
+        for _ in range(args.retries):
+            if not findings.leftovers:
+                break
+            sleep(args.wait)
+            findings = run_check(run_clients, registry, masker)
     except ScriptError as error:
         masker.annotate("error", str(error))
         return 1
@@ -356,4 +368,4 @@ def main(
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

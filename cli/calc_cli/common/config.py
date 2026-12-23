@@ -87,6 +87,18 @@ def load_config(home: CalcHome) -> Config:
         raise CliError("config file is invalid; run 'calc configure' again") from None
 
 
+def config_from_file(path: Path) -> Config:
+    """The `client_config` map written by `terragrunt output -json client_config`."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise CliError("could not read the outputs file") from None
+    if not isinstance(data, dict):
+        raise CliError("the outputs file is not a map of outputs")
+    outputs = {key: value for key, value in data.items() if isinstance(value, str) and value}
+    return _config_from_outputs(outputs, "the outputs file")
+
+
 def config_from_stack(client: CloudFormationClient, stack: str) -> Config:
     stacks = client.describe_stacks(StackName=stack)["Stacks"]
     outputs = {
@@ -94,9 +106,13 @@ def config_from_stack(client: CloudFormationClient, stack: str) -> Config:
         for item in stacks[0].get("Outputs", [])
         if item.get("OutputValue")  # an empty value is the same as a missing output
     }
+    return _config_from_outputs(outputs, f"stack {stack}")
+
+
+def _config_from_outputs(outputs: dict[str, str], source: str) -> Config:
     missing = [key for key in _REQUIRED_OUTPUTS.values() if key not in outputs]
     if missing:
-        raise CliError(f"stack {stack} lacks outputs: {', '.join(missing)}")
+        raise CliError(f"{source} lacks outputs: {', '.join(missing)}")
     values = {field: outputs[key] for field, key in _REQUIRED_OUTPUTS.items()}
     values.update(
         {field: outputs[key] for field, key in _OPTIONAL_OUTPUTS.items() if key in outputs}

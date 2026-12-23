@@ -1,4 +1,4 @@
-"""Unit wiring check: a wrong output, input or missing variable fails, and the pending exception cannot stay."""
+"""Unit wiring check: a wrong output, input or missing variable fails, is reported."""
 
 from __future__ import annotations
 
@@ -18,7 +18,6 @@ inputs = {
 """
 VARIABLES = 'variable "table" {\n  type = string\n}\n\nvariable "env_type" {\n  type = string\n}\n'
 OUTPUTS = 'output "table_name" {\n  value = "t"\n}\n'
-PENDING = frozenset({("data", "later")})
 
 
 def tree(root: Path, unit: str, outputs: str) -> Path:
@@ -35,20 +34,17 @@ def tree(root: Path, unit: str, outputs: str) -> Path:
 
 
 @pytest.mark.parametrize(
-    ("old", "new", "outputs", "pending", "expected"),
+    ("old", "new", "expected"),
     [
-        ("", "", OUTPUTS, frozenset(), ""),
-        ("outputs.table_name", "outputs.tabel_name", OUTPUTS, frozenset(), "is not an output"),
-        ("  table =", "  tabel =", OUTPUTS, frozenset(), "is not a variable"),
-        ("  table = dependency.data.outputs.table_name\n", "", OUTPUTS, frozenset(), "is not passed"),
-        ('dependency "data"', 'dependency "other"', OUTPUTS, frozenset(), "is read but not declared"),
-        ("outputs.table_name", "outputs.later", OUTPUTS, PENDING, ""),
-        ("outputs.table_name", "outputs.later", OUTPUTS + 'output "later" {\n}\n', PENDING, "remove the pending"),
-        ("", "", OUTPUTS, PENDING, "remove the pending"),
+        ("", "", ""),
+        ("outputs.table_name", "outputs.tabel_name", "is not an output"),
+        ("  table =", "  tabel =", "is not a variable"),
+        ("  table = dependency.data.outputs.table_name\n", "", "is not passed"),
+        ('dependency "data"', 'dependency "other"', "is read but not declared"),
     ],
 )
-def test_wiring(tmp_path: Path, old: str, new: str, outputs: str, pending: frozenset, expected: str) -> None:  # type: ignore[type-arg]
-    problems = tf_wiring.check(tree(tmp_path, UNIT.replace(old, new), outputs), pending)
+def test_wiring(tmp_path: Path, old: str, new: str, expected: str) -> None:
+    problems = tf_wiring.check(tree(tmp_path, UNIT.replace(old, new), OUTPUTS))
     assert (expected in "\n".join(problems)) if expected else not problems
 
 

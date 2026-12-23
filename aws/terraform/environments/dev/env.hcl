@@ -26,6 +26,16 @@ locals {
   # Dev-only transport of the browser token (query string).
   accept_query_token = true
 
+  # --- WebSocket API ---
+  ws_throttling         = { rate_limit = 10, burst_limit = 20 }
+  ws_connect_throttling = { rate_limit = 2, burst_limit = 5 }
+  # Change it to force a deployment: the second step of removing a route.
+  ws_redeploy_token = ""
+  # Custom domain of dev. Certificate and host are read by the caller at run time and never written here.
+  ws_custom_domain   = true
+  ws_certificate_arn = get_env("TG_WS_CERTIFICATE_ARN", "")
+  ws_domain_name     = get_env("TG_WS_DOMAIN_NAME", "")
+
   # --- Identity and alerts ---
   # Environment only: GitHub secrets in the workflows, an untracked .env (sourced) in local runs.
   support_email                = get_env("SUPPORT_EMAIL", "")
