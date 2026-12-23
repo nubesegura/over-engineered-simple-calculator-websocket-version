@@ -32,7 +32,13 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import e2e_env
-from auth_e2e_aws import MissingOutputs, TemporaryUser, Tokens, read_outputs
+from auth_e2e_aws import (
+    MissingOutputs,
+    TemporaryUser,
+    Tokens,
+    read_outputs,
+    read_outputs_file,
+)
 from auth_e2e_checks import (
     Context,
     check_access_logs,
@@ -98,6 +104,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--env", default=e2e_env.default_env(), help="dev only; prod is refused")
     parser.add_argument("--profile", default=os.environ.get("E2E_AWS_PROFILE"))
     parser.add_argument("--stack", default=os.environ.get("E2E_STACK_NAME"))
+    parser.add_argument(
+        "--outputs-file",
+        type=Path,
+        help="outputs of the Terraform path, read instead of the stack",
+    )
     parser.add_argument("--ops-group", default=os.environ.get("E2E_OPS_GROUP", DEFAULT_OPS_GROUP))
     parser.add_argument("--alarm-name", default=os.environ.get("E2E_ALARM_NAME"))
     parser.add_argument(
@@ -133,9 +144,12 @@ def main(
     report = Report(masker, write)
     session = session or make_session(args.profile or e2e_env.profile_name(args.env))
     try:
-        outputs = read_outputs(
-            session.client("cloudformation"), args.stack or e2e_env.stack_name(args.env)
-        )
+        if args.outputs_file:
+            outputs = read_outputs_file(args.outputs_file)
+        else:
+            outputs = read_outputs(
+                session.client("cloudformation"), args.stack or e2e_env.stack_name(args.env)
+            )
     except Exception as error:  # noqa: BLE001 - reported by type and AWS code only
         report.add(FAIL, "stack outputs", describe_error(error) + _missing_names(error))
         return 1

@@ -8,6 +8,9 @@ name: Deploy (reusable)
 # Modes: deploy; review-only (dev only: change set, guard and integrity check, nothing is executed);
 # evidence (same stop point as review-only; the result goes to the run summary without ids). The prod caller
 # passes deploy only: no review-only and no evidence run targets prod in spec 001 (requirement 14.3).
+# With the variable IAC_TOOL = terraform (dev only) the Terragrunt units of aws/terraform replace the cfn_deploy.py
+# step: security, data, ops, functions, api, alarms, smoke test. Each unit applies exactly the saved plan that passed
+# the check (.github/actions/tf-units). The two tools never hold dev at the same time (aws/scripts/ownership.py).
 on:
   workflow_call:
     inputs:
@@ -79,11 +82,16 @@ jobs:
 
       # Before checkout, and without printing the value.
       - name: Reject an unsupported IaC selector
+        env:
+          TARGET: ${{ inputs.environment }}
         run: |
-          if [ "$IAC_TOOL" != "cloudformation" ]; then
-            echo "::error::Unsupported value for the IAC_TOOL variable. Unset it to use the default."
-            exit 1
-          fi
+          case "$IAC_TOOL:$TARGET" in
+            cloudformation:* | terraform:dev) ;;
+            *)
+              echo "::error::Unsupported value for the IAC_TOOL variable. Unset it to use the default; terraform is for dev only."
+              exit 1
+              ;;
+          esac
 
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -108,6 +116,10 @@ jobs:
               exit 1
               ;;
           esac
+          if [ "$IAC_TOOL" = "terraform" ] && [ "$MODE" = "evidence" ]; then
+            echo "::error::Mode evidence belongs to the CloudFormation change sets"
+            exit 1
+          fi
           echo "Mode: $MODE"
 
       # Manual evidence gate (design 8, criterion 14.6): the owner sets the prod environment variable
@@ -146,6 +158,13 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
+      # Before the installs, so that the script and SAM environments stay first on PATH.
+      - name: Setup Terraform and Terragrunt
+        if: ${{ env.IAC_TOOL == 'terraform' }}
+        uses: ./.github/actions/setup-iac
+        with:
+          terraform: "true"
+
       # Runtime pins only (boto3 and PyYAML with their dependencies); test and lint tools are not installed here.
       - name: Install script dependencies
         run: |
@@ -162,6 +181,13 @@ jobs:
           ln -s "$RUNNER_TEMP/sam-venv/bin/sam" "$RUNNER_TEMP/sam-bin/sam"
           echo "$RUNNER_TEMP/sam-bin" >> "$GITHUB_PATH"
 
+      # Built once, before any AWS credential exists and also for a review: the same sources give the same zips.
+      - name: Build the Terraform packages
+        if: ${{ env.IAC_TOOL == 'terraform' }}
+        run: |
+          python aws/scripts/tf_package.py "$RUNNER_TEMP/tf-packages"
+          echo "TG_PACKAGES_DIR=$RUNNER_TEMP/tf-packages" >> "$GITHUB_ENV"
+
       # Branch (develop -> dev, main -> prod), configuration names, OIDC (one hour) and the account check.
       - name: Front checks
         uses: ./.github/actions/front-checks
@@ -173,12 +199,20 @@ jobs:
           role-session-name: gha-${{ inputs.environment }}-${{ github.run_id }}
           support-email-set: ${{ secrets.SUPPORT_EMAIL != '' }}
 
+      # Read only, before any write: in dev, the tool that does not own the environment stops here.
+      - name: Ownership check
+        env:
+          TARGET: ${{ inputs.environment }}
+          MODE: ${{ inputs.mode }}
+        run: python aws/scripts/ownership.py --action deploy
+
       # One script runs everything in order and writes the run summary (ids never reach the log, the summary
       # or an output; nothing is uploaded as an artifact). The checks that need AWS (certificate, Cognito values,
       # support address, artifacts bucket) run first inside it, then build, package, change set, guard and the
       # integrity check; modes review-only and evidence stop there, mode deploy continues with execute, the outputs
       # check, the smoke test and, in dev, the nested stack policy rehearsal.
       - name: Deploy (cfn_deploy.py)
+        if: ${{ env.IAC_TOOL == 'cloudformation' }}
         env:
           TARGET: ${{ inputs.environment }}
           MODE: ${{ inputs.mode }}
@@ -189,3 +223,40 @@ jobs:
           COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
           COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}
         run: python aws/scripts/cfn_deploy.py deploy --env "$TARGET" --mode "$MODE"
+
+      # -- Terraform path (dev only) -------------------------------------------------------------------------------
+
+      # The same front checks as CloudFormation; the values are masked here and reach the later steps by GITHUB_ENV.
+      - name: Terraform values
+        if: ${{ env.IAC_TOOL == 'terraform' }}
+        env:
+          MODE: ${{ inputs.mode }}
+          ROLE_ARN: ${{ secrets.ROLE_ARN }}
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}
+        run: python aws/scripts/tf_env.py --mode "$MODE"
+
+      # Mode review-only plans and checks every unit and applies nothing.
+      - name: Terraform units
+        if: ${{ env.IAC_TOOL == 'terraform' }}
+        uses: ./.github/actions/tf-units
+        env:
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}
+        with:
+          units: security data ops functions api alarms
+          mode: ${{ inputs.mode == 'deploy' && 'deploy' || 'review-only' }}
+
+      # Reads the client map of the api unit (a private file on the runner); no value is printed.
+      - name: Smoke test (Terraform)
+        if: ${{ env.IAC_TOOL == 'terraform' && inputs.mode == 'deploy' }}
+        env:
+          ACCEPT_QUERY_TOKEN: "true" # dev, as accept_query_token of aws/terraform/environments/dev/env.hcl
+        run: |
+          python aws/scripts/smoke_test.py --outputs-file "$RUNNER_TEMP/tf/client_config.json"
+          python aws/scripts/check_authorizer_identity.py --outputs-file "$RUNNER_TEMP/tf/client_config.json"

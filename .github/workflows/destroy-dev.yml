@@ -6,7 +6,8 @@ name: Destroy DEV
 #      again by cfn_destroy.py);
 #   3. it runs only from develop (the dev branch) with the dev GitHub environment and the dev AWS account;
 #   4. there is no destroy workflow for prod.
-# It does not read IAC_TOOL. Nothing owned by another repository is touched (shared pool, SSM contract names,
+# IAC_TOOL = terraform removes the Terragrunt units in reverse order with saved destroy plans; unset or
+# cloudformation keeps cfn_destroy.py. The tool that does not own dev stops (ownership.py). Nothing owned by another repository is touched (shared pool, SSM contract names,
 # artifacts bucket). Leftovers are searched by the repo-name tag and by name patterns after a destroy.
 on:
   workflow_dispatch:
@@ -40,11 +41,24 @@ jobs:
     permissions:
       id-token: write # Required for requesting the JWT for AWS OIDC
       contents: read # Required for actions/checkout
+    env:
+      IAC_TOOL: ${{ vars.IAC_TOOL || 'cloudformation' }}
     # Never run a destroy and a deployment against the same environment at once (same group as deploy.yml).
     concurrency:
       group: iac-dev
       cancel-in-progress: false
     steps:
+      # Before checkout, and without printing the value.
+      - name: Reject an unsupported IaC selector
+        run: |
+          case "$IAC_TOOL" in
+            cloudformation | terraform) ;;
+            *)
+              echo "::error::Unsupported value for the IAC_TOOL variable. Unset it to use the default."
+              exit 1
+              ;;
+          esac
+
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -80,6 +94,12 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
+      - name: Setup Terraform and Terragrunt
+        if: ${{ env.IAC_TOOL == 'terraform' }}
+        uses: ./.github/actions/setup-iac
+        with:
+          terraform: "true"
+
       # Runtime pins only; test and lint tools are not installed here.
       - name: Install script dependencies
         run: |
@@ -97,9 +117,15 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: gha-destroy-dev-${{ github.run_id }}
 
+      - name: Ownership check
+        env:
+          TARGET: dev
+        run: python aws/scripts/ownership.py --action destroy
+
       # Mode plan lists the stacks; mode destroy deletes the root stack (nested stacks go with it) and waits.
       # The typed repository name reaches the script through the environment.
       - name: Plan or destroy (cfn_destroy.py)
+        if: ${{ env.IAC_TOOL == 'cloudformation' }}
         env:
           MODE: ${{ inputs.mode }}
           ROLE_ARN: ${{ secrets.ROLE_ARN }}
@@ -111,6 +137,29 @@ jobs:
             echo "Nothing was destroyed. To destroy, run this workflow again with mode destroy and the repository name in confirm."
           fi
 
+      - name: Terraform values
+        if: ${{ env.IAC_TOOL == 'terraform' }}
+        env:
+          MODE: ${{ inputs.mode }}
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}
+        run: python aws/scripts/tf_env.py --mode "$MODE"
+
+      # Reverse order of the deployment. Mode plan applies nothing; a unit with nothing to delete is not applied.
+      - name: Plan or destroy the units
+        if: ${{ env.IAC_TOOL == 'terraform' }}
+        uses: ./.github/actions/tf-units
+        env:
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_APP_CLIENT_ID: ${{ secrets.COGNITO_APP_CLIENT_ID }}
+          COGNITO_PUBLIC_APP_CLIENT_ID: ${{ secrets.COGNITO_PUBLIC_APP_CLIENT_ID }}
+        with:
+          units: alarms api functions ops data security
+          mode: ${{ inputs.mode == 'destroy' && 'destroy' || 'destroy-plan' }}
+
       # Read-only. Runs only after a successful destroy and fails with the list of leftovers; a key pending deletion is
       # labelled, not counted. The script prints no identifiers.
       - name: Verify nothing is left behind (post_destroy_check.py)
@@ -118,4 +167,10 @@ jobs:
         env:
           ROLE_ARN: ${{ secrets.ROLE_ARN }}
           AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
-        run: python aws/scripts/post_destroy_check.py
+        run: |
+          # Terraform deletes resource by resource: the tag index can lag, so the search is repeated.
+          if [ "$IAC_TOOL" = "terraform" ]; then
+            python aws/scripts/post_destroy_check.py --retries 4 --wait 60
+          else
+            python aws/scripts/post_destroy_check.py
+          fi

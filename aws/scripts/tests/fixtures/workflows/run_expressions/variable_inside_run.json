@@ -4,8 +4,8 @@
     {
       "op": "replace",
       "file": ".github/workflows/destroy-dev.yml",
-      "old": "run: python aws/scripts/post_destroy_check.py",
-      "new": "run: python aws/scripts/post_destroy_check.py ${{ vars.AWS_REGION }}"
+      "old": "            python aws/scripts/post_destroy_check.py\n",
+      "new": "            python aws/scripts/post_destroy_check.py ${{ vars.AWS_REGION }}\n"
     }
   ]
 }

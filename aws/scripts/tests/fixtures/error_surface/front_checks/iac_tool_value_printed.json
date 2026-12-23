@@ -4,8 +4,8 @@
     {
       "op": "replace",
       "file": "aws/scripts/front_checks.py",
-      "old": "raise FrontCheckError(\"IAC_TOOL must be 'cloudformation'\")",
-      "new": "raise FrontCheckError(f\"IAC_TOOL {environ['IAC_TOOL']} must be 'cloudformation'\")"
+      "old": "raise FrontCheckError(f\"IAC_TOOL must be '{tool}'\"",
+      "new": "raise FrontCheckError(f\"IAC_TOOL {environ['IAC_TOOL']} must be '{tool}'\""
     }
   ]
 }

@@ -1,4 +1,4 @@
-# Alerts topic with its e-mail subscription. The Events API of this unit waits for the block release that holds it.
+# Events API of the operations channels and the alerts topic with its e-mail subscription.
 locals {
   env_vars = read_terragrunt_config(find_in_parent_folders("env.hcl"))
   email    = local.env_vars.locals.support_email
@@ -8,6 +8,14 @@ locals {
 
   mock_apply    = get_env("TG_DESTROY", "false") == "true" ? ["apply"] : []
   mock_commands = get_env("TG_ALLOW_MOCKS", "false") == "true" ? concat(["init", "validate", "plan", "show"], local.mock_apply) : ["init", "validate"]
+
+  identity = {
+    for name, value in {
+      COGNITO_USER_POOL_ID         = local.env_vars.locals.cognito_user_pool_id
+      COGNITO_APP_CLIENT_ID        = local.env_vars.locals.cognito_app_client_id
+      COGNITO_PUBLIC_APP_CLIENT_ID = local.env_vars.locals.cognito_public_app_client_id
+    } : name => value != "" ? value : local.offline ? "placeholder" : tonumber("set ${name} before plan, apply or destroy")
+  }
 }
 
 terraform {
@@ -26,4 +34,12 @@ dependency "security" {
 inputs = {
   kms_key_arn   = dependency.security.outputs.kms_key_arn
   support_email = local.email != "" ? local.email : local.offline ? "alerts@example.invalid" : tonumber("set SUPPORT_EMAIL before plan, apply or destroy")
+
+  cognito_user_pool_id         = local.identity.COGNITO_USER_POOL_ID
+  cognito_app_client_id        = local.identity.COGNITO_APP_CLIENT_ID
+  cognito_public_app_client_id = local.identity.COGNITO_PUBLIC_APP_CLIENT_ID
+
+  permissions_boundary_name = local.env_vars.locals.permissions_boundary_name
+  log_retention_days        = local.env_vars.locals.log_retention_days
+  ops_handlers_code         = file("${get_repo_root()}/aws/src/appsync/events/ops_handlers.js")
 }

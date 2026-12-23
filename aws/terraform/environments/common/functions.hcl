@@ -65,8 +65,6 @@ dependency "data" {
   mock_outputs_merge_strategy_with_state  = "shallow"
 }
 
-# events_http_domain and ops_namespace_arn come with the Events API of the ops unit; until then a deploy of this unit
-# stops on them.
 dependency "ops" {
   config_path = "../ops"
   mock_outputs = {

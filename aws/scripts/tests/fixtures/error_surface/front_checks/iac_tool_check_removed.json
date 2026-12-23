@@ -4,7 +4,7 @@
     {
       "op": "replace",
       "file": "aws/scripts/front_checks.py",
-      "old": "    check_iac_tool(environ)\n    required",
+      "old": "    check_iac_tool(environ, env, tool)\n    required",
       "new": "    required"
     }
   ]

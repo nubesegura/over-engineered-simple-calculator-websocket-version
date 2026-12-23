@@ -13,10 +13,6 @@ import re
 import sys
 from pathlib import Path
 
-# TEMPORARY: outputs of the Events API, which arrives with the block release v0.8.0. The check fails as soon as the
-# component declares one of them or no unit reads it, so the entry cannot stay behind.
-PENDING_OUTPUTS = frozenset({("ops", "events_http_domain"), ("ops", "ops_namespace_arn")})
-
 COMMENT = re.compile(r"^\s*(?:#|//).*$", re.MULTILINE)
 DEPENDENCY = re.compile(r'^dependency "([\w-]+)" \{\n\s+config_path\s*=\s*"\.\./([\w-]+)"', re.MULTILINE)
 REFERENCE = re.compile(r"\bdependency\.([\w-]+)\.outputs\.(\w+)")
@@ -41,14 +37,13 @@ def inputs_of(text: str) -> set[str]:
     return {key for block in INPUTS.findall(text) for key in INPUT_KEY.findall(block)}
 
 
-def check(tree: Path, pending: frozenset[tuple[str, str]] = PENDING_OUTPUTS) -> list[str]:
+def check(tree: Path) -> list[str]:
     """Return the problems of the units under ``tree`` (``aws/terraform``)."""
     units = sorted((tree / "environments" / "common").glob("*.hcl"))
     if not units:
         return ["no unit found in environments/common"]
     shared = inputs_of(read(tree / "environments" / "root.hcl"))
     problems: list[str] = []
-    read_outputs: set[tuple[str, str]] = set()
     for path in units:
         unit, text = path.stem, read(path)
         variables, _ = declarations(tree / "components" / unit)
@@ -65,12 +60,8 @@ def check(tree: Path, pending: frozenset[tuple[str, str]] = PENDING_OUTPUTS) -> 
                 problems.append(f"{unit}: dependency '{name}' is read but not declared")
                 continue
             target = declared[name]
-            read_outputs.add((target, output))
-            if (target, output) not in pending and output not in declarations(tree / "components" / target)[1]:
+            if output not in declarations(tree / "components" / target)[1]:
                 problems.append(f"{unit}: '{output}' is not an output of the component '{target}'")
-    for target, output in sorted(pending):
-        if output in declarations(tree / "components" / target)[1] or (target, output) not in read_outputs:
-            problems.append(f"remove the pending exception '{target}.{output}' of tf_wiring.py")
     return problems
 
 
@@ -78,8 +69,6 @@ def main(root: Path) -> int:
     problems = check(root / "aws" / "terraform")
     for problem in problems:
         print(f"::error::{problem}")
-    for unit, name in sorted(PENDING_OUTPUTS):
-        print(f"pending until v0.8.0, not checked: {unit}.{name}")
     return 1 if problems else 0
 
 

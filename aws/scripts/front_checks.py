@@ -32,6 +32,8 @@ REQUIRED_FOR_DEPLOY = (
 )
 CLOUDFORMATION = "cloudformation"
 HOST_PREFIX = "wss."
+TERRAFORM = "terraform"
+STATE_BUCKET_PARAMETER = "/addons/org/tfstate/bucket-name"
 
 
 class FrontCheckError(ScriptError):
@@ -80,10 +82,13 @@ def _read(environ: Mapping[str, str], name: str) -> str:
     return environ.get(name, "").strip()
 
 
-def check_iac_tool(environ: Mapping[str, str]) -> None:
-    """``IAC_TOOL`` is ``cloudformation``; unset means ``cloudformation``. The value is never printed."""
-    if _read(environ, "IAC_TOOL") not in ("", CLOUDFORMATION):
-        raise FrontCheckError("IAC_TOOL must be 'cloudformation'")
+def check_iac_tool(environ: Mapping[str, str], env: str = "", tool: str = CLOUDFORMATION) -> None:
+    """``IAC_TOOL`` selects the caller's ``tool`` (unset means ``cloudformation``); ``terraform`` is for dev only.
+
+    The value is never printed.
+    """
+    if (_read(environ, "IAC_TOOL") or CLOUDFORMATION) != tool or (tool == TERRAFORM and env != "dev"):
+        raise FrontCheckError(f"IAC_TOOL must be '{tool}'" + (", in dev only" if tool == TERRAFORM else ""))
 
 
 def read_settings(environ: Mapping[str, str], names: Sequence[str], masker: Masker) -> dict[str, str]:
@@ -131,6 +136,13 @@ def resolve_artifacts_bucket(ssm: Any, registry: Mapping[str, Any], masker: Mask
     return bucket
 
 
+def resolve_state_bucket(ssm: Any, masker: Masker) -> str:
+    """The Terraform state bucket of the account baseline, masked as soon as it is read."""
+    bucket = _ssm_value(ssm, STATE_BUCKET_PARAMETER, "state bucket lookup")
+    masker.mask(bucket)
+    return bucket
+
+
 def resolve_certificate(clients: Clients, parameter: str, masker: Masker) -> tuple[str, str]:
     """Certificate ARN and host of the shared certificate: ``ISSUED``, host ``wss.*``, no wildcard."""
     arn = _ssm_value(clients.ssm, parameter, "certificate parameter lookup")
@@ -163,10 +175,16 @@ def resolve_cloudwatch_role(apigateway: Any, masker: Masker) -> str:
 
 
 def run_front_checks(
-    env: str, *, deploy: bool, environ: Mapping[str, str], clients: Clients, masker: Masker
+    env: str,
+    *,
+    deploy: bool,
+    environ: Mapping[str, str],
+    clients: Clients,
+    masker: Masker,
+    tool: str = CLOUDFORMATION,
 ) -> RuntimeValues:
     """Run the checks in order; return the resolved values (empty for the checks a destroy skips)."""
-    check_iac_tool(environ)
+    check_iac_tool(environ, env, tool)
     required = REQUIRED_ALWAYS + (REQUIRED_FOR_DEPLOY if deploy else ())
     settings = read_settings(environ, required, masker)
     if deploy:

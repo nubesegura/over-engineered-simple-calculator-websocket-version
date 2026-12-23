@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import secrets
 import string
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, TypeVar
 
 from e2e_redact import Masker, describe_error
@@ -51,7 +53,22 @@ class Tokens:
 
 def read_outputs(cloudformation: Any, stack: str) -> Outputs:
     stacks = cloudformation.describe_stacks(StackName=stack)["Stacks"]
-    values = {item["OutputKey"]: str(item["OutputValue"]) for item in stacks[0].get("Outputs", [])}
+    return _outputs(
+        {item["OutputKey"]: str(item["OutputValue"]) for item in stacks[0].get("Outputs", [])}
+    )
+
+
+def read_outputs_file(path: Path) -> Outputs:
+    """The `client_config` map written by `terragrunt output -json client_config`."""
+    return _outputs(load_outputs_file(path))
+
+
+def load_outputs_file(path: Path) -> dict[str, str]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {key: str(value) for key, value in data.items() if value}
+
+
+def _outputs(values: dict[str, str]) -> Outputs:
     missing = [name for name in REQUIRED_OUTPUTS if not values.get(name)]
     if missing:
         raise MissingOutputs(missing)

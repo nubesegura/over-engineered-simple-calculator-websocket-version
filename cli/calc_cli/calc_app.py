@@ -5,6 +5,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, Any, cast
 
 import boto3
@@ -22,6 +23,7 @@ from calc_cli.common.config import (
     CliError,
     CloudFormationClient,
     Config,
+    config_from_file,
     config_from_stack,
     load_config,
     save_config,
@@ -85,6 +87,12 @@ def create_app(deps: Dependencies | None = None) -> typer.Typer:
             str | None,
             typer.Option(help="CloudFormation stack name, for example stk-useast2-oecalc-ws-dev."),
         ] = None,
+        outputs_file: Annotated[
+            Path | None,
+            typer.Option(
+                help="Outputs of the Terraform path (terragrunt output -json client_config)."
+            ),
+        ] = None,
         profile: Annotated[str | None, typer.Option(help="AWS profile.")] = None,
         region: Annotated[str | None, typer.Option(help="AWS region.")] = None,
         user_pool_id: Annotated[str | None, typer.Option(help="Explicit user pool id.")] = None,
@@ -93,13 +101,18 @@ def create_app(deps: Dependencies | None = None) -> typer.Typer:
     ) -> None:
         """Write ~/.calc/config.json from stack outputs or explicit values."""
         try:
-            if stack:
+            if stack and outputs_file:
+                raise CliError("pass --stack or --outputs-file, not both")
+            if outputs_file:
+                config = config_from_file(outputs_file)
+            elif stack:
                 config = config_from_stack(deps.cloudformation_factory(profile, region), stack)
             elif region and user_pool_id and client_id and graphql_url:
                 config = Config(region, user_pool_id, client_id, graphql_url)
             else:
                 raise CliError(
-                    "pass --stack, or all of --region --user-pool-id --client-id --graphql-url"
+                    "pass --stack or --outputs-file, "
+                    "or all of --region --user-pool-id --client-id --graphql-url"
                 )
             save_config(deps.home, config)
         except CliError as error:

@@ -1,0 +1,8 @@
+# Temporary entries of the plan check: one delete, replace or forget that the owner approved, removed in the next
+# change. The deployment blocks every other one. Tables, the KMS key and the APIs are blocked even when listed.
+# Format: <unit> <replace|delete|forget> <exact resource address>
+#
+# Removing a WebSocket route takes two deployments:
+#   1. remove the route and add its delete entries here;
+#   2. remove the entries and give ws_redeploy_token in aws/terraform/environments/dev/env.hcl a new value;
+#      then check that a message for the removed route reaches $default.

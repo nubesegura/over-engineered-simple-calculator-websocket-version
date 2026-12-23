@@ -90,6 +90,17 @@ def load_parameters(
     return parameters
 
 
+def read_outputs_file(path: str) -> dict[str, str]:
+    """The ``client_config`` map that ``terragrunt output -json client_config`` wrote; the content is never printed."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError, ValueError:
+        raise ScriptError("the outputs file cannot be read") from None
+    if not isinstance(data, dict) or not all(isinstance(value, str) for value in data.values()):
+        raise ScriptError("the outputs file is not a map of texts")
+    return data
+
+
 def aws_client(service: str, region: str) -> Any:
     """A boto3 client with bounded timeouts and retries (no call waits forever)."""
     config = Config(

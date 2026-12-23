@@ -1,11 +1,11 @@
 {
-  "description": "The rejection tests something else",
+  "description": "terraform is accepted outside dev",
   "edits": [
     {
       "op": "replace",
       "file": ".github/workflows/deploy.yml",
-      "old": "if [ \"$IAC_TOOL\" != \"cloudformation\" ]; then",
-      "new": "if [ -z \"$IAC_TOOL\" ]; then"
+      "old": "cloudformation:* | terraform:dev) ;;",
+      "new": "cloudformation:* | terraform:*) ;;"
     }
   ]
 }
