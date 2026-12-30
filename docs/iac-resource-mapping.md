@@ -28,16 +28,16 @@ commits are recorded in `aws/terraform/block-pins.txt`.
 
 | Block | Tag | Module names here (component) | CloudFormation resources it replaces |
 |---|---|---|---|
-| `kms-key` | `v0.7.0` | `key` (security) | KMS key and alias |
-| `dynamodb-table` | `v0.7.0` | `calculations_table`, `idempotency_table` (data) | DynamoDB tables |
-| `sqs-queue` | `v0.7.0` | `ops_publisher_dlq` (data) | SQS queue and queue policy |
-| `sns-topic` | `v0.7.0` | `alerts` (ops) | SNS topic, topic policy and e-mail subscription |
-| `appsync-events` | `v0.8.0` | `events` (ops) | Events API, channel namespace, its logs role, role policy and log group |
-| `lambda-layer` | `v0.7.0` | `core_layer` (functions) | SAM layer |
-| `lambda-function` | `v0.7.0` | `calculate`, `authorizer`, `handler`, `ops_publisher` (functions) | SAM function, role, log group, stream mapping |
-| `appsync-graphql` | `v0.8.0` | `graphql` (api) | GraphQL API, schema, data sources, resolvers, roles and log group |
-| `websocket-api` | `v0.8.0` | `websocket_api` (api) | WebSocket API, routes, stage, log groups, invoke permissions, custom domain |
-| `cloudwatch-alarm` | `v0.8.0` | `alarms` (alarms) | CloudWatch alarms |
+| `kms-key` | `v1.0.0` | `key` (security) | KMS key and alias |
+| `dynamodb-table` | `v1.0.0` | `calculations_table`, `idempotency_table` (data) | DynamoDB tables |
+| `sqs-queue` | `v1.0.0` | `ops_publisher_dlq` (data) | SQS queue and queue policy |
+| `sns-topic` | `v1.0.0` | `alerts` (ops) | SNS topic, topic policy and e-mail subscription |
+| `appsync-events` | `v1.0.0` | `events` (ops) | Events API, channel namespace, its logs role, role policy and log group |
+| `lambda-layer` | `v1.0.0` | `core_layer` (functions) | SAM layer |
+| `lambda-function` | `v1.0.0` | `calculate`, `authorizer`, `handler`, `ops_publisher` (functions) | SAM function, role, log group, stream mapping |
+| `appsync-graphql` | `v1.0.0` | `graphql` (api) | GraphQL API, schema, data sources, resolvers, roles and log group |
+| `websocket-api` | `v1.0.0` | `websocket_api` (api) | WebSocket API, routes, stage, log groups, invoke permissions, custom domain |
+| `cloudwatch-alarm` | `v1.0.0` | `alarms` (alarms) | CloudWatch alarms |
 
 ## Resource types
 

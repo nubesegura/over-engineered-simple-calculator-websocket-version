@@ -41,7 +41,7 @@ locals {
 }
 
 module "graphql" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/appsync-graphql?ref=v0.8.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/appsync-graphql?ref=v1.0.0"
 
   context     = var.context
   region_code = var.region_code
@@ -70,7 +70,7 @@ module "graphql" {
 
 # The block allows the authorizer function only from its authorizer and the handler only from this API.
 module "websocket_api" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/websocket-api?ref=v0.8.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/websocket-api?ref=v1.0.0"
 
   context     = var.context
   region_code = var.region_code
