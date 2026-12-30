@@ -52,7 +52,7 @@ FULL_SHA = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 PIP_INSTALL = re.compile(r"(?:^|[\s/\"'(])(?:pip(?:3(?:\.\d+)?)?|pipx|uv\s+tool)\s+install\b([^&;|]*)")
 HASH_OPTION = re.compile(r"--hash=sha256:[0-9a-f]{64}")
 # Installs without hashes that are accepted: the project's own pinned dev sets (not CI tool locks) and the
-# rules repository's requirements, checked out at a pinned commit.
+# rules repository's requirements, checked out at its newest version on purpose.
 UNHASHED_REQUIREMENT_FILES = frozenset(
     {
         "aws/src/requirements-dev.txt",
