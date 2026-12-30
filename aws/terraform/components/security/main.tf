@@ -70,7 +70,7 @@ locals {
 }
 
 module "key" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/kms-key?ref=v0.7.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/kms-key?ref=v1.0.0"
 
   context              = var.context
   region_code          = var.region_code

@@ -5,7 +5,7 @@ locals {
 }
 
 module "calculations_table" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/dynamodb-table?ref=v0.7.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/dynamodb-table?ref=v1.0.0"
 
   context     = var.context
   region_code = var.region_code
@@ -26,7 +26,7 @@ module "calculations_table" {
 }
 
 module "idempotency_table" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/dynamodb-table?ref=v0.7.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/dynamodb-table?ref=v1.0.0"
 
   context                = var.context
   region_code            = var.region_code
@@ -43,7 +43,7 @@ module "idempotency_table" {
 }
 
 module "ops_publisher_dlq" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/sqs-queue?ref=v0.7.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/sqs-queue?ref=v1.0.0"
 
   context           = var.context
   region_code       = var.region_code

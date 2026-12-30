@@ -5,7 +5,7 @@ locals {
 }
 
 module "alerts" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/sns-topic?ref=v0.7.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/sns-topic?ref=v1.0.0"
 
   context                 = var.context
   region_code             = var.region_code
@@ -19,7 +19,7 @@ module "alerts" {
 
 # The block writes the authorization modes, the logs role and the log group named after the API.
 module "events" {
-  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/appsync-events?ref=v0.8.0"
+  source = "git::https://github.com/nubesegura/nubesegura-terraform-modules.git//blocks/aws/appsync-events?ref=v1.0.0"
 
   context     = var.context
   region_code = var.region_code
